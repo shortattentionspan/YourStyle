@@ -1249,7 +1249,7 @@
             "value": "0"
           },
           {
-            "label": "Battery that fills up",
+            "label": "Battery with bars",
             "value": "1"
           },
           {
@@ -1257,7 +1257,7 @@
             "value": "2"
           }
         ],
-        "description": "The shape setting below only applies to the plain percentage. The battery that fills up is drawn in the text and background colors, and shows a bolt while charging.",
+        "description": "The shape setting below only applies to the plain percentage. The battery with bars shows one bar per 20%, is drawn in the text and background colors, and shows a bolt while charging.",
         "group": "battery"
       },
       {

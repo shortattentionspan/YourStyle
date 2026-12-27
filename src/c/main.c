@@ -167,7 +167,7 @@ typedef struct ExtraSettings {
   GColor weatherhicolor;
   GColor weatherlocolor;
   uint8_t reserved;   // was struct padding in already-saved data, so not usable
-  uint8_t battstyle;  // 0 percentage, 1 filling symbol, 2 percentage in a battery
+  uint8_t battstyle;  // 0 percentage, 1 battery with bars, 2 percentage in a battery
 } ExtraSettings;
 
 static ExtraSettings extra;
@@ -1328,17 +1328,22 @@ static GRect draw_battery_shell(GContext *ctx, GPoint pos, int w, int h, int lin
   return body;
 }
 
-// Battery that is filled from the left to the current level
+// Battery with up to five bars, one for every 20 % begun
+#define BATTERY_BARS 5
+
 static void draw_battery_symbol(GContext *ctx, GPoint pos, int size, int percent,
                                 bool charging, GColor color, GColor back) {
-  static const struct { uint8_t w, h, line; } SIZES[] = { { 24, 13, 1 }, { 30, 15, 2 }, { 38, 19, 2 } };
-  const int h = SIZES[size].h, line = SIZES[size].line;
-  const GRect body = draw_battery_shell(ctx, pos, SIZES[size].w, h, line, color, back);
+  static const struct { uint8_t h, line, bar, gap; } SIZES[] = { { 13, 1, 3, 1 }, { 15, 2, 4, 1 }, { 19, 2, 5, 2 } };
+  const int h = SIZES[size].h, bar = SIZES[size].bar, gap = SIZES[size].gap;
+  const int inset = SIZES[size].line + 1;
+  const int w = 2 * inset + BATTERY_BARS * bar + (BATTERY_BARS - 1) * gap;
+  const GRect body = draw_battery_shell(ctx, pos, w, h, SIZES[size].line, color, back);
 
-  GRect level = grect_inset(body, GEdgeInsets(line + 1));
-  level.size.w = (level.size.w * percent + 99) / 100;   // never empty above 0 %
+  const int bars = (percent * BATTERY_BARS + 99) / 100;
   graphics_context_set_fill_color(ctx, color);
-  graphics_fill_rect(ctx, level, 0, GCornerNone);
+  for( int i = 0; i < bars; i++ ) {
+    graphics_fill_rect(ctx, GRect(body.origin.x + inset + i * (bar + gap), body.origin.y + inset, bar, h - 2 * inset), 0, GCornerNone);
+  }
 
   if( charging ) {
     const int bw = h / 3, bh = h / 2 + 1;

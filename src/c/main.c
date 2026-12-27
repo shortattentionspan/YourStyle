@@ -2503,7 +2503,8 @@ static bool draw_weather_tilted(GContext *ctx, GPoint pos, GRect bounds, int deg
   return true;
 }
 
-// Draws the weather, tilted further and further as it gets old.
+// Draws the weather, tilted further and further as it gets old, in the
+// direction the hands turn.
 static void draw_weather(GContext *ctx, GPoint pos, GRect bounds) {
   if( !weather_icons || weather.cond >= COND_COUNT ) return;
 
@@ -2511,7 +2512,7 @@ static void draw_weather(GContext *ctx, GPoint pos, GRect bounds) {
   int degree = age <= WEATHER_FRESH_SEC ? 0 : (age - WEATHER_FRESH_SEC) / WEATHER_TILT_STEP_SEC * WEATHER_TILT_STEP;
   if( degree > 180 ) degree = 180;
 
-  if( degree == 0 || !draw_weather_tilted(ctx, pos, bounds, degree) ) {
+  if( degree == 0 || !draw_weather_tilted(ctx, pos, bounds, dial_deg(degree)) ) {
     draw_weather_upright(ctx, pos, bounds);
   }
 }

@@ -1766,7 +1766,7 @@
       },
       {
         "type": "text",
-        "defaultValue": "Weather comes from <a href='https://open-meteo.com'>Open-Meteo</a>, about every 30 minutes. If no update arrives, the display starts to tilt after an hour, 15 degrees per hour, and ends up upside down. While it is switched on, your phone's approximate location is sent to that service. No account is needed.",
+        "defaultValue": "Weather comes from <a href='https://open-meteo.com'>Open-Meteo</a>, about every 30 minutes. If no update arrives, the display starts to tilt after an hour, 15 degrees per hour in the direction the hands turn, and ends up upside down. While it is switched on, your phone's approximate location is sent to that service. No account is needed.",
         "group": "weather"
       },
       {

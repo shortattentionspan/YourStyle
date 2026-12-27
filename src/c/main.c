@@ -168,6 +168,15 @@ typedef struct ExtraSettings {
   GColor weatherlocolor;
   uint8_t reserved;   // was struct padding in already-saved data, so not usable
   uint8_t battstyle;  // 0 percentage, 1 battery with bars, 2 percentage in a battery
+  uint8_t reserved2;  // former padding as well
+  uint8_t shownotif;
+  uint8_t notifstyle; // 0 number in a bell, 1 number only
+  uint8_t notifsize;
+  uint8_t notifpositionrim;
+  uint16_t notifposdegree;
+  GColor notiftextcolor;
+  GColor notifbackcolor;
+  GColor notifbordercolor;
 } ExtraSettings;
 
 static ExtraSettings extra;
@@ -189,6 +198,10 @@ typedef struct Weather {
   int16_t lo;
   uint8_t cond;
 } Weather;
+
+// Notifications waiting on the phone. Not stored: the phone sends the current
+// number whenever the watchface starts.
+static int notif_count = 0;
 
 static Weather weather = { .cond = COND_NONE };
 static GBitmap *weather_icons;
@@ -212,8 +225,8 @@ _Static_assert(SETTINGS_SPLIT <= PERSIST_DATA_MAX_LENGTH, "first settings chunk 
 _Static_assert(sizeof(ExtraSettings) <= PERSIST_DATA_MAX_LENGTH, "extra settings exceed persist limit");
 _Static_assert(sizeof(ClaySettings) - SETTINGS_SPLIT <= PERSIST_DATA_MAX_LENGTH, "second settings chunk exceeds persist limit");
 
-// Clay delivers every setting in a single dictionary. With ~150 keys that is
-// roughly 1.6 kB, and an inbox even slightly too small makes the firmware drop
+// Clay delivers every setting in a single dictionary. With ~160 keys that is
+// roughly 1.7 kB, and an inbox even slightly too small makes the firmware drop
 // the whole message -- no setting arrives at all, rather than just the last few.
 // The watchface only ever sends the tiny weather request back.
 //
@@ -224,9 +237,9 @@ _Static_assert(sizeof(ClaySettings) - SETTINGS_SPLIT <= PERSIST_DATA_MAX_LENGTH,
 // stay above the real dictionary size (see APP_MSG_DICT_BYTES) or settings
 // break silently on that platform.
 #define APP_MSG_OUTBOX_SIZE 64
-#define APP_MSG_DICT_BYTES  1600
+#define APP_MSG_DICT_BYTES  1700
 
-static const uint16_t APP_MSG_INBOX_SIZES[] = { 2048, 1856, 1728, 1664 };
+static const uint16_t APP_MSG_INBOX_SIZES[] = { 2048, 1920, 1856, 1792 };
 
 // The moon's lit half and its terminator are filled polygons approximating a
 // circle. The segment counts are sized for the largest moon the config allows
@@ -382,6 +395,12 @@ static void default_settings() {
     .weathericoncolor   = GColorBlack,
     .weatherhicolor     = GColorBlack,
     .weatherlocolor     = GColorBlack,
+    .notifsize          = 1,
+    .notifpositionrim   = 55,
+    .notifposdegree     = 45,
+    .notiftextcolor     = GColorBlack,
+    .notifbackcolor     = GColorWhite,
+    .notifbordercolor   = GColorBlack,
   };
 }
 
@@ -465,6 +484,22 @@ static void in_received_handler(DictionaryIterator *iter, void *context) {
     return;
   }
 
+  // so does the number of notifications
+  Tuple *count = dict_find(iter, MESSAGE_KEY_notifcount);
+  if( count ) {
+    notif_count = (int)count->value->int32;
+    layer_mark_dirty(window_get_root_layer(s_window));
+    return;
+  }
+
+  extra.shownotif          = read_int(iter, MESSAGE_KEY_shownotif, extra.shownotif);
+  extra.notifstyle         = read_int(iter, MESSAGE_KEY_notifstyle, extra.notifstyle);
+  extra.notifsize          = read_int(iter, MESSAGE_KEY_notifsize, extra.notifsize);
+  extra.notifposdegree     = read_int(iter, MESSAGE_KEY_notifposdegree, extra.notifposdegree);
+  extra.notifpositionrim   = read_int(iter, MESSAGE_KEY_notifpositionrim, extra.notifpositionrim);
+  extra.notiftextcolor     = read_color(iter, MESSAGE_KEY_notiftextcolor, extra.notiftextcolor);
+  extra.notifbackcolor     = read_color(iter, MESSAGE_KEY_notifbackcolor, extra.notifbackcolor);
+  extra.notifbordercolor   = read_color(iter, MESSAGE_KEY_notifbordercolor, extra.notifbordercolor);
   extra.language           = read_int(iter, MESSAGE_KEY_language, extra.language);
   extra.dateweekday        = read_int(iter, MESSAGE_KEY_dateweekday, extra.dateweekday);
   extra.dateweekdaycolor   = read_color(iter, MESSAGE_KEY_dateweekdaycolor, extra.dateweekdaycolor);
@@ -1380,6 +1415,52 @@ static void draw_battery_text(GContext *ctx, GPoint pos, int size, int percent,
                      GTextOverflowModeFill, GTextAlignmentCenter, NULL);
 }
 
+// Draws a small number, at most two digits, centered on pos and optionally
+// inside a bell.
+static void draw_notifications(GContext *ctx, GPoint pos, int size, int count, bool bell) {
+  // right half of the bell on a 32x32 grid, from the top to the lower corner
+  static const GPoint OUTLINE[] = { { 3, -14 }, { 7, -12 }, { 10, -9 }, { 11, -4 }, { 11, 5 }, { 15, 10 } };
+  static const struct { uint8_t scale, line, text_y; } SIZES[] = { { 24, 1, 8 }, { 30, 2, 11 }, { 38, 2, 15 } };
+  const int n = ARRAY_LENGTH(OUTLINE), scale = SIZES[size].scale, line = SIZES[size].line;
+
+  if( bell ) {
+    GPoint points[2 * ARRAY_LENGTH(OUTLINE)];
+    for( int i = 0; i < n; i++ ) {
+      const int x = (OUTLINE[i].x * scale + 16) / 32;
+      const int y = pos.y + (OUTLINE[i].y * scale + (OUTLINE[i].y < 0 ? -16 : 16)) / 32;
+      points[i] = GPoint(pos.x + x, y);
+      points[2 * n - 1 - i] = GPoint(pos.x - x, y);
+    }
+    GPath path = { .num_points = 2 * n, .points = points };
+    const GPoint top = GPoint(pos.x, points[0].y), clapper = GPoint(pos.x, points[n - 1].y + 1);
+    const int clapper_r = scale / 9;
+
+    // an edge in the bell color keeps it visible on a dial of the outline color
+    graphics_context_set_stroke_color(ctx, extra.notifbackcolor);
+    graphics_context_set_fill_color(ctx, extra.notifbackcolor);
+    graphics_context_set_stroke_width(ctx, line + 2);
+    graphics_fill_circle(ctx, top, line + 2);
+    graphics_fill_circle(ctx, clapper, clapper_r + 1);
+    gpath_draw_outline(ctx, &path);
+
+    graphics_context_set_fill_color(ctx, extra.notifbordercolor);
+    graphics_fill_circle(ctx, top, line + 1);
+    graphics_fill_circle(ctx, clapper, clapper_r);
+    graphics_context_set_fill_color(ctx, extra.notifbackcolor);
+    gpath_draw_filled(ctx, &path);
+    graphics_context_set_stroke_color(ctx, extra.notifbordercolor);
+    graphics_context_set_stroke_width(ctx, line);
+    gpath_draw_outline(ctx, &path);
+  }
+
+  char buf[12];
+  snprintf(buf, sizeof(buf), "%d", count > 99 ? 99 : count);
+  GFont font = fonts_get_system_font(size == 0 ? FONT_KEY_GOTHIC_14_BOLD : size == 1 ? FONT_KEY_GOTHIC_18_BOLD : FONT_KEY_GOTHIC_24_BOLD);
+  graphics_context_set_text_color(ctx, extra.notiftextcolor);
+  graphics_draw_text(ctx, buf, font, GRect(pos.x - 19, pos.y - SIZES[size].text_y - 1, 40, 30),
+                     GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+}
+
 static void hands_update_proc(Layer *layer, GContext *ctx) {
 
   time_t now = time(NULL);
@@ -1611,6 +1692,15 @@ static void hands_update_proc(Layer *layer, GContext *ctx) {
         vibes_enqueue_custom_pattern(pat);
       }    
     }
+  }
+
+  // notifications; without the phone the number may be out of date
+  if( extra.shownotif == 1 && notif_count > 0 && connection_service_peek_pebble_app_connection() ) {
+    angle = DEG_TO_TRIGANGLE(extra.notifposdegree);
+    inner_pos = bounds.size.w*extra.notifpositionrim/200;
+    inner.y = (int16_t)(-cos_lookup(angle) * (int32_t)inner_pos / TRIG_MAX_RATIO) + center.y;
+    inner.x = (int16_t)(sin_lookup(angle) * (int32_t)inner_pos / TRIG_MAX_RATIO) + center.x;
+    draw_notifications(ctx, inner, extra.notifsize <= 2 ? extra.notifsize : 1, notif_count, extra.notifstyle == 0);
   }
 
   // battery display in the shape of a battery

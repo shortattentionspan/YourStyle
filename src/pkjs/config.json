@@ -1228,6 +1228,111 @@
     "items": [
       {
         "type": "heading",
+        "defaultValue": "Notification Settings",
+        "id": "heading-notif"
+      },
+      {
+        "type": "text",
+        "defaultValue": "Shows how many notifications are waiting on your phone, and disappears when there are none. This needs a recent version of the Pebble app, which will ask for permission to read your notifications. Only their number is used, never their content.",
+        "group": "notif"
+      },
+      {
+        "type": "toggle",
+        "messageKey": "shownotif",
+        "label": "Show Number of Notifications",
+        "defaultValue": false,
+        "group": "notif"
+      },
+      {
+        "type": "radiogroup",
+        "messageKey": "notifstyle",
+        "label": "Style",
+        "defaultValue": "0",
+        "options": [
+          {
+            "label": "Number in a bell",
+            "value": "0"
+          },
+          {
+            "label": "Number only",
+            "value": "1"
+          }
+        ],
+        "group": "notif"
+      },
+      {
+        "type": "slider",
+        "messageKey": "notifposdegree",
+        "defaultValue": 45,
+        "label": "Position (degree)",
+        "min": 0,
+        "max": 360,
+        "step": 5,
+        "group": "notif"
+      },
+      {
+        "type": "slider",
+        "messageKey": "notifpositionrim",
+        "defaultValue": 55,
+        "label": "Position (0 = center, 100 = rim)",
+        "description": "Go above 100 to reach the corners of a rectangular watch, about 120 at 40, 140, 220 or 320 degrees.",
+        "min": 0,
+        "max": 150,
+        "step": 1,
+        "group": "notif"
+      },
+      {
+        "type": "radiogroup",
+        "messageKey": "notifsize",
+        "label": "Size",
+        "defaultValue": "1",
+        "options": [
+          {
+            "label": "Small",
+            "value": "0"
+          },
+          {
+            "label": "Regular",
+            "value": "1"
+          },
+          {
+            "label": "Large",
+            "value": "2"
+          }
+        ],
+        "group": "notif"
+      },
+      {
+        "type": "color",
+        "sunlight": false,
+        "messageKey": "notiftextcolor",
+        "defaultValue": "0x000000",
+        "label": "Number Color",
+        "group": "notif"
+      },
+      {
+        "type": "color",
+        "sunlight": false,
+        "messageKey": "notifbackcolor",
+        "defaultValue": "0xFFFFFF",
+        "label": "Bell Color",
+        "group": "notif"
+      },
+      {
+        "type": "color",
+        "sunlight": false,
+        "messageKey": "notifbordercolor",
+        "defaultValue": "0x000000",
+        "label": "Bell Outline Color",
+        "group": "notif"
+      }
+    ]
+  },
+  {
+    "type": "section",
+    "items": [
+      {
+        "type": "heading",
         "defaultValue": "Battery Settings",
         "id": "heading-battery"
       },

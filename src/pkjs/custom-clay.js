@@ -212,7 +212,15 @@ module.exports = function (minified) {
     ['weatherlocolor', 'c', 6, 0],
     ['weathersymbol', 'r', 4, 0],
     ['weatherunit', 'r', 4, 0],
-    ['battstyle', 'r', 4, 0]
+    ['battstyle', 'r', 4, 0],
+    ['shownotif', 'b', 1, 0],
+    ['notifstyle', 'r', 4, 0],
+    ['notifposdegree', 'n', 10, 0],
+    ['notifpositionrim', 'n', 8, 0],
+    ['notifsize', 'r', 4, 0],
+    ['notiftextcolor', 'c', 6, 0],
+    ['notifbackcolor', 'c', 6, 0],
+    ['notifbordercolor', 'c', 6, 0]
   ];
 
   // Crockford base32: no I, L, O or U, so nothing looks like anything else.
@@ -455,6 +463,7 @@ module.exports = function (minified) {
     'center',
     'date',
     'bluetooth',
+    'notif',
     'battery',
     'appearance',
     'moon',

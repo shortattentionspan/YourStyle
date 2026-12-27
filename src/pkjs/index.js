@@ -5,6 +5,7 @@ var clayConfig = require('./config');
 // Load the custom function that adds accordion behavior and presets
 var customClay = require('./custom-clay');
 var weather = require('./weather');
+var notifications = require('./notifications');
 
 // autoHandleEvents is off because the preset storage (messageKey
 // "presetblob") must never reach the watch: it is not declared in
@@ -78,6 +79,7 @@ function sanitizeStoredSettings() {
 
 Pebble.addEventListener('ready', function() {
   weather.refresh();
+  notifications.update();
 });
 
 // The watch asks for an update when its weather data gets old
@@ -126,6 +128,7 @@ Pebble.addEventListener('webviewclosed', function(e) {
       // only now, so the two messages do not collide; the unit, the symbol
       // or the weather itself may just have been switched
       weather.refresh();
+      notifications.update();
     },
     function(error) {
       console.log('Failed to send config data! ' + JSON.stringify(error));

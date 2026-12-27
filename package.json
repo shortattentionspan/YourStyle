@@ -166,7 +166,16 @@
             "weatherhi",
             "weatherlo",
             "requestweather",
-            "battstyle"
+            "battstyle",
+            "shownotif",
+            "notifstyle",
+            "notifposdegree",
+            "notifpositionrim",
+            "notifsize",
+            "notiftextcolor",
+            "notifbackcolor",
+            "notifbordercolor",
+            "notifcount"
         ],
         "projectType": "native",
         "resources": {
@@ -191,6 +200,11 @@
         ],
         "usesPermissions": [
             "Location",
+            {
+                "name": "Notifications",
+                "reason": "To show how many notifications are waiting. Only their number is used.",
+                "required": false
+            },
             {
                 "name": "Internet",
                 "parameters": {

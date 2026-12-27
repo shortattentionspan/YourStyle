@@ -175,7 +175,15 @@
             "notiftextcolor",
             "notifbackcolor",
             "notifbordercolor",
-            "notifcount"
+            "notifcount",
+            "showalarm",
+            "alarmsoon",
+            "alarmposdegree",
+            "alarmpositionrim",
+            "alarmsize",
+            "alarmtextcolor",
+            "alarmbackcolor",
+            "alarmbordercolor"
         ],
         "projectType": "native",
         "resources": {

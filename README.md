@@ -44,6 +44,9 @@ Each can be placed, coloured and switched on separately:
 - **Notifications**: how many are waiting on the phone, optionally inside a
   bell; hidden when there are none. Needs a recent Pebble app and its
   permission; only the number is used
+- **Next alarm**: its time inside an alarm clock; hidden when no alarm is set
+  or, optionally, when it is more than 24 hours away. Pebble Time 2, Round 2
+  and Pebble 2 Duo only
 
 The weather, weekday, goal bar and moon ring come from
 [Your Style Light](https://github.com/ProggroP/YourStyleLight), also by Axel Kark.

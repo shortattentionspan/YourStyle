@@ -1333,6 +1333,102 @@
     "items": [
       {
         "type": "heading",
+        "defaultValue": "Alarm Settings",
+        "id": "heading-alarm"
+      },
+      {
+        "type": "text",
+        "defaultValue": "Shows the time of your next alarm inside an alarm clock, and disappears when no alarm is set. Works on Pebble Time 2, Pebble Round 2 and Pebble 2 Duo; other watches do not let watchfaces see alarms.",
+        "group": "alarm"
+      },
+      {
+        "type": "toggle",
+        "messageKey": "showalarm",
+        "label": "Show Next Alarm",
+        "defaultValue": false,
+        "group": "alarm"
+      },
+      {
+        "type": "toggle",
+        "messageKey": "alarmsoon",
+        "label": "Only Within 24 Hours",
+        "description": "Hides alarms that are further away, so that the time shown is always the next time the clock gets there.",
+        "defaultValue": true,
+        "group": "alarm"
+      },
+      {
+        "type": "slider",
+        "messageKey": "alarmposdegree",
+        "defaultValue": 315,
+        "label": "Position (degree)",
+        "min": 0,
+        "max": 360,
+        "step": 5,
+        "group": "alarm"
+      },
+      {
+        "type": "slider",
+        "messageKey": "alarmpositionrim",
+        "defaultValue": 55,
+        "label": "Position (0 = center, 100 = rim)",
+        "description": "Go above 100 to reach the corners of a rectangular watch, about 120 at 40, 140, 220 or 320 degrees.",
+        "min": 0,
+        "max": 150,
+        "step": 1,
+        "group": "alarm"
+      },
+      {
+        "type": "radiogroup",
+        "messageKey": "alarmsize",
+        "label": "Size",
+        "defaultValue": "1",
+        "options": [
+          {
+            "label": "Small",
+            "value": "0"
+          },
+          {
+            "label": "Regular",
+            "value": "1"
+          },
+          {
+            "label": "Large",
+            "value": "2"
+          }
+        ],
+        "group": "alarm"
+      },
+      {
+        "type": "color",
+        "sunlight": false,
+        "messageKey": "alarmtextcolor",
+        "defaultValue": "0x000000",
+        "label": "Time Color",
+        "group": "alarm"
+      },
+      {
+        "type": "color",
+        "sunlight": false,
+        "messageKey": "alarmbackcolor",
+        "defaultValue": "0xFFFFFF",
+        "label": "Clock Color",
+        "group": "alarm"
+      },
+      {
+        "type": "color",
+        "sunlight": false,
+        "messageKey": "alarmbordercolor",
+        "defaultValue": "0x000000",
+        "label": "Clock Outline Color",
+        "group": "alarm"
+      }
+    ]
+  },
+  {
+    "type": "section",
+    "items": [
+      {
+        "type": "heading",
         "defaultValue": "Battery Settings",
         "id": "heading-battery"
       },

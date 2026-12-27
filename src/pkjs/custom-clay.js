@@ -220,7 +220,15 @@ module.exports = function (minified) {
     ['notifsize', 'r', 4, 0],
     ['notiftextcolor', 'c', 6, 0],
     ['notifbackcolor', 'c', 6, 0],
-    ['notifbordercolor', 'c', 6, 0]
+    ['notifbordercolor', 'c', 6, 0],
+    ['showalarm', 'b', 1, 0],
+    ['alarmsoon', 'b', 1, 0],
+    ['alarmposdegree', 'n', 10, 0],
+    ['alarmpositionrim', 'n', 8, 0],
+    ['alarmsize', 'r', 4, 0],
+    ['alarmtextcolor', 'c', 6, 0],
+    ['alarmbackcolor', 'c', 6, 0],
+    ['alarmbordercolor', 'c', 6, 0]
   ];
 
   // Crockford base32: no I, L, O or U, so nothing looks like anything else.
@@ -464,6 +472,7 @@ module.exports = function (minified) {
     'date',
     'bluetooth',
     'notif',
+    'alarm',
     'battery',
     'appearance',
     'moon',

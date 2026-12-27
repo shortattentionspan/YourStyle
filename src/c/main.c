@@ -177,6 +177,14 @@ typedef struct ExtraSettings {
   GColor notiftextcolor;
   GColor notifbackcolor;
   GColor notifbordercolor;
+  uint8_t showalarm;
+  uint8_t alarmsoon;  // 1 only alarms within the next 24 hours
+  uint8_t alarmsize;
+  uint8_t alarmpositionrim;
+  uint16_t alarmposdegree;
+  GColor alarmtextcolor;
+  GColor alarmbackcolor;
+  GColor alarmbordercolor;
 } ExtraSettings;
 
 static ExtraSettings extra;
@@ -225,8 +233,8 @@ _Static_assert(SETTINGS_SPLIT <= PERSIST_DATA_MAX_LENGTH, "first settings chunk 
 _Static_assert(sizeof(ExtraSettings) <= PERSIST_DATA_MAX_LENGTH, "extra settings exceed persist limit");
 _Static_assert(sizeof(ClaySettings) - SETTINGS_SPLIT <= PERSIST_DATA_MAX_LENGTH, "second settings chunk exceeds persist limit");
 
-// Clay delivers every setting in a single dictionary. With ~160 keys that is
-// roughly 1.7 kB, and an inbox even slightly too small makes the firmware drop
+// Clay delivers every setting in a single dictionary. With ~170 keys that is
+// roughly 1.8 kB, and an inbox even slightly too small makes the firmware drop
 // the whole message -- no setting arrives at all, rather than just the last few.
 // The watchface only ever sends the tiny weather request back.
 //
@@ -237,9 +245,9 @@ _Static_assert(sizeof(ClaySettings) - SETTINGS_SPLIT <= PERSIST_DATA_MAX_LENGTH,
 // stay above the real dictionary size (see APP_MSG_DICT_BYTES) or settings
 // break silently on that platform.
 #define APP_MSG_OUTBOX_SIZE 64
-#define APP_MSG_DICT_BYTES  1700
+#define APP_MSG_DICT_BYTES  1800
 
-static const uint16_t APP_MSG_INBOX_SIZES[] = { 2048, 1920, 1856, 1792 };
+static const uint16_t APP_MSG_INBOX_SIZES[] = { 2048, 1984, 1920, 1856 };
 
 // The moon's lit half and its terminator are filled polygons approximating a
 // circle. The segment counts are sized for the largest moon the config allows
@@ -401,6 +409,13 @@ static void default_settings() {
     .notiftextcolor     = GColorBlack,
     .notifbackcolor     = GColorWhite,
     .notifbordercolor   = GColorBlack,
+    .alarmsoon          = 1,
+    .alarmsize          = 1,
+    .alarmpositionrim   = 55,
+    .alarmposdegree     = 315,
+    .alarmtextcolor     = GColorBlack,
+    .alarmbackcolor     = GColorWhite,
+    .alarmbordercolor   = GColorBlack,
   };
 }
 
@@ -500,6 +515,14 @@ static void in_received_handler(DictionaryIterator *iter, void *context) {
   extra.notiftextcolor     = read_color(iter, MESSAGE_KEY_notiftextcolor, extra.notiftextcolor);
   extra.notifbackcolor     = read_color(iter, MESSAGE_KEY_notifbackcolor, extra.notifbackcolor);
   extra.notifbordercolor   = read_color(iter, MESSAGE_KEY_notifbordercolor, extra.notifbordercolor);
+  extra.showalarm          = read_int(iter, MESSAGE_KEY_showalarm, extra.showalarm);
+  extra.alarmsoon          = read_int(iter, MESSAGE_KEY_alarmsoon, extra.alarmsoon);
+  extra.alarmposdegree     = read_int(iter, MESSAGE_KEY_alarmposdegree, extra.alarmposdegree);
+  extra.alarmpositionrim   = read_int(iter, MESSAGE_KEY_alarmpositionrim, extra.alarmpositionrim);
+  extra.alarmsize          = read_int(iter, MESSAGE_KEY_alarmsize, extra.alarmsize);
+  extra.alarmtextcolor     = read_color(iter, MESSAGE_KEY_alarmtextcolor, extra.alarmtextcolor);
+  extra.alarmbackcolor     = read_color(iter, MESSAGE_KEY_alarmbackcolor, extra.alarmbackcolor);
+  extra.alarmbordercolor   = read_color(iter, MESSAGE_KEY_alarmbordercolor, extra.alarmbordercolor);
   extra.language           = read_int(iter, MESSAGE_KEY_language, extra.language);
   extra.dateweekday        = read_int(iter, MESSAGE_KEY_dateweekday, extra.dateweekday);
   extra.dateweekdaycolor   = read_color(iter, MESSAGE_KEY_dateweekdaycolor, extra.dateweekdaycolor);
@@ -1461,6 +1484,67 @@ static void draw_notifications(GContext *ctx, GPoint pos, int size, int count, b
                      GTextOverflowModeFill, GTextAlignmentCenter, NULL);
 }
 
+static GPoint on_circle(GPoint center, int degree, int radius) {
+  const int32_t angle = DEG_TO_TRIGANGLE(degree);
+  return GPoint(center.x + sin_lookup(angle) * radius / TRIG_MAX_RATIO,
+                center.y - cos_lookup(angle) * radius / TRIG_MAX_RATIO);
+}
+
+// Draws a bell of the alarm clock: a low dome of the given half width and
+// height whose straight base stands base pixels away from the center, at the
+// given angle.
+static void draw_alarm_bell(GContext *ctx, GPoint center, int degree, int base, int w, int h, int stroke) {
+  GPoint points[9];
+  const int n = ARRAY_LENGTH(points), one = TRIG_MAX_RATIO / 16;
+  const int32_t angle = DEG_TO_TRIGANGLE(degree);
+  const int32_t sn = sin_lookup(angle) / 16, cs = cos_lookup(angle) / 16;
+  for( int i = 0; i < n; i++ ) {
+    // in 1/16 pixels, x along the base and y away from the center
+    const int32_t t = TRIG_MAX_ANGLE / 2 * i / (n - 1);
+    const int32_t x = cos_lookup(t) * w / one;
+    const int32_t y = base * 16 + sin_lookup(t) * h / one;
+    const int32_t px = (x * cs + y * sn) / one;
+    const int32_t py = (x * sn - y * cs) / one;
+    points[i] = GPoint(center.x + (px + (px < 0 ? -8 : 8)) / 16, center.y + (py + (py < 0 ? -8 : 8)) / 16);
+  }
+  GPath path = { .num_points = n, .points = points };
+  graphics_context_set_stroke_width(ctx, stroke);
+  gpath_draw_filled(ctx, &path);
+  gpath_draw_outline(ctx, &path);
+}
+
+// Draws the time of the next alarm inside an alarm clock centered on pos.
+static void draw_alarm(GContext *ctx, GPoint pos, int size, time_t alarm) {
+  static const struct { uint8_t radius, line, bell_w, bell_h, foot, text_y; } SIZES[] = {
+    { 17, 1, 7, 3, 5, 9 }, { 20, 2, 8, 4, 6, 9 }, { 25, 2, 10, 5, 7, 12 } };
+  const int radius = SIZES[size].radius, line = SIZES[size].line;
+
+  // first slightly larger in the clock color, which keeps the clock visible on
+  // a dial of the outline color
+  for( int edge = 1; edge >= 0; edge-- ) {
+    const GColor color = edge ? extra.alarmbackcolor : extra.alarmbordercolor;
+    graphics_context_set_fill_color(ctx, color);
+    graphics_context_set_stroke_color(ctx, color);
+    for( int side = -1; side <= 1; side += 2 ) {
+      draw_alarm_bell(ctx, pos, side * 38, radius + 3, SIZES[size].bell_w, SIZES[size].bell_h, 1 + 2 * edge);
+      graphics_context_set_stroke_width(ctx, line + 2 * edge);
+      graphics_draw_line(ctx, on_circle(pos, side * 148, radius - 1), on_circle(pos, side * 148, radius + SIZES[size].foot));
+    }
+    graphics_fill_circle(ctx, pos, radius + edge);
+  }
+  graphics_context_set_fill_color(ctx, extra.alarmbackcolor);
+  graphics_fill_circle(ctx, pos, radius - line);
+
+  const struct tm *t = localtime(&alarm);
+  const int hour = clock_is_24h_style() ? t->tm_hour : (t->tm_hour + 11) % 12 + 1;
+  char buf[24];
+  snprintf(buf, sizeof(buf), "%d:%02d", hour, t->tm_min);
+  GFont font = fonts_get_system_font(size == 0 ? FONT_KEY_GOTHIC_14 : size == 1 ? FONT_KEY_GOTHIC_14_BOLD : FONT_KEY_GOTHIC_18_BOLD);
+  graphics_context_set_text_color(ctx, extra.alarmtextcolor);
+  graphics_draw_text(ctx, buf, font, GRect(pos.x - 29, pos.y - SIZES[size].text_y, 60, 30),
+                     GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+}
+
 static void hands_update_proc(Layer *layer, GContext *ctx) {
 
   time_t now = time(NULL);
@@ -1692,6 +1776,17 @@ static void hands_update_proc(Layer *layer, GContext *ctx) {
     inner.y = (int16_t)(-cos_lookup(angle) * (int32_t)inner_pos / TRIG_MAX_RATIO) + center.y;
     inner.x = (int16_t)(sin_lookup(angle) * (int32_t)inner_pos / TRIG_MAX_RATIO) + center.x;
     draw_notifications(ctx, inner, extra.notifsize <= 2 ? extra.notifsize : 1, notif_count, extra.notifstyle == 0);
+  }
+
+  // next alarm; watches without the alarm service never report one
+  time_t alarm = 0;
+  if( extra.showalarm == 1 && alarm_service_peek_next(&alarm) &&
+      (extra.alarmsoon != 1 || alarm - time(NULL) <= SECONDS_PER_DAY) ) {
+    angle = DEG_TO_TRIGANGLE(extra.alarmposdegree);
+    inner_pos = bounds.size.w*extra.alarmpositionrim/200;
+    inner.y = (int16_t)(-cos_lookup(angle) * (int32_t)inner_pos / TRIG_MAX_RATIO) + center.y;
+    inner.x = (int16_t)(sin_lookup(angle) * (int32_t)inner_pos / TRIG_MAX_RATIO) + center.x;
+    draw_alarm(ctx, inner, extra.alarmsize <= 2 ? extra.alarmsize : 1, alarm);
   }
 
   // battery display in the shape of a battery

@@ -147,9 +147,55 @@ typedef struct ClaySettings {
 // An instance of the struct
 static ClaySettings settings;
 
+// Settings of the complications taken over from Your Style Light. ClaySettings
+// has all but filled its two storage chunks, so these live under a key of their
+// own. The same rule applies: only append, never insert.
+typedef struct ExtraSettings {
+  uint8_t language;
+  uint8_t dateweekday;
+  GColor dateweekdaycolor;
+  uint8_t moonring;
+  GColor moonringcolor;
+  uint8_t stepsbar;
+  uint16_t stepsgoal;
+  GColor stepsbarcolor;
+  uint8_t showweather;
+  uint8_t weathertemps;
+  uint8_t weatherpositionrim;
+  uint16_t weatherposdegree;
+  GColor weathericoncolor;
+  GColor weatherhicolor;
+  GColor weatherlocolor;
+} ExtraSettings;
+
+static ExtraSettings extra;
+
+#define LANGUAGE_GERMAN 1
+
+// Condition codes = position in the icon strip; must match src/pkjs/weather.js
+// and tools/make_icons.py
+#define COND_COUNT 12
+#define COND_NONE  255
+
+#define WEATHER_REFRESH_SEC    (30 * 60)      // ask for new data at this age
+#define WEATHER_RETRY_MINUTES  5              // and then this often until it comes
+#define WEATHER_STALE_SEC      (3 * 60 * 60)  // hide data older than this
+
+typedef struct Weather {
+  int32_t time;
+  int16_t hi;
+  int16_t lo;
+  uint8_t cond;
+} Weather;
+
+static Weather weather = { .cond = COND_NONE };
+static GBitmap *weather_icons;
+
 // Persistent storage key
 #define SETTINGS_KEY 1
 #define SETTINGS_KEY2 2
+#define EXTRA_KEY 3
+#define WEATHER_KEY 4
 
 // Pebble's persist_write_data/persist_read_data allow at most 256 bytes per
 // key (PERSIST_DATA_MAX_LENGTH). The settings struct has grown past that,
@@ -161,13 +207,13 @@ static ClaySettings settings;
 #define SETTINGS_SPLIT 196
 
 _Static_assert(SETTINGS_SPLIT <= PERSIST_DATA_MAX_LENGTH, "first settings chunk exceeds persist limit");
+_Static_assert(sizeof(ExtraSettings) <= PERSIST_DATA_MAX_LENGTH, "extra settings exceed persist limit");
 _Static_assert(sizeof(ClaySettings) - SETTINGS_SPLIT <= PERSIST_DATA_MAX_LENGTH, "second settings chunk exceeds persist limit");
 
-// Clay delivers every setting in a single dictionary. With ~130 keys that is
-// roughly 1.4 kB, and an inbox even slightly too small makes the firmware drop
+// Clay delivers every setting in a single dictionary. With ~150 keys that is
+// roughly 1.6 kB, and an inbox even slightly too small makes the firmware drop
 // the whole message -- no setting arrives at all, rather than just the last few.
-// The watchface never sends anything back, so the outbox only needs to be
-// non-zero.
+// The watchface only ever sends the tiny weather request back.
 //
 // The inbox is requested from the app heap, and aplite only has 24 kB of RAM
 // in total: there the roomy buffer fails outright with APP_MSG_OUT_OF_MEMORY
@@ -176,9 +222,9 @@ _Static_assert(sizeof(ClaySettings) - SETTINGS_SPLIT <= PERSIST_DATA_MAX_LENGTH,
 // stay above the real dictionary size (see APP_MSG_DICT_BYTES) or settings
 // break silently on that platform.
 #define APP_MSG_OUTBOX_SIZE 64
-#define APP_MSG_DICT_BYTES  1400
+#define APP_MSG_DICT_BYTES  1600
 
-static const uint16_t APP_MSG_INBOX_SIZES[] = { 2048, 1792, 1600, 1472 };
+static const uint16_t APP_MSG_INBOX_SIZES[] = { 2048, 1856, 1728, 1664 };
 
 // The moon's lit half and its terminator are filled polygons approximating a
 // circle. The segment counts are sized for the largest moon the config allows
@@ -323,6 +369,18 @@ static void default_settings() {
   settings.centerhubcolor         = GColorBlack;
   settings.centeraxiscolor        = GColorDarkGray;
   settings.reversedial            = 1;
+
+  extra = (ExtraSettings) {
+    .dateweekdaycolor   = GColorWhite,
+    .moonringcolor      = GColorBlack,
+    .stepsgoal          = 10000,
+    .stepsbarcolor      = GColorBlack,
+    .weathertemps       = 1,
+    .weatherpositionrim = 45,
+    .weathericoncolor   = GColorBlack,
+    .weatherhicolor     = GColorBlack,
+    .weatherlocolor     = GColorBlack,
+  };
 }
 
 // Read settings from persistent storage
@@ -335,6 +393,8 @@ static void load_settings() {
   uint8_t *raw = (uint8_t *)&settings;
   persist_read_data(SETTINGS_KEY, raw, SETTINGS_SPLIT);
   persist_read_data(SETTINGS_KEY2, raw + SETTINGS_SPLIT, sizeof(settings) - SETTINGS_SPLIT);
+  persist_read_data(EXTRA_KEY, &extra, sizeof(extra));
+  persist_read_data(WEATHER_KEY, &weather, sizeof(weather));
 }
 
 // Save the settings to persistent storage
@@ -342,13 +402,83 @@ static void save_settings() {
   uint8_t *raw = (uint8_t *)&settings;
   persist_write_data(SETTINGS_KEY, raw, SETTINGS_SPLIT);
   persist_write_data(SETTINGS_KEY2, raw + SETTINGS_SPLIT, sizeof(settings) - SETTINGS_SPLIT);
+  persist_write_data(EXTRA_KEY, &extra, sizeof(extra));
+}
+
+static void request_weather() {
+  DictionaryIterator *iter;
+  if( app_message_outbox_begin(&iter) == APP_MSG_OK ) {
+    dict_write_uint8(iter, MESSAGE_KEY_requestweather, 1);
+    app_message_outbox_send();
+  }
 }
 
 static void handle_time_tick(struct tm *tick_time, TimeUnits units_changed) {
+  if( extra.showweather == 1 && (units_changed & MINUTE_UNIT) &&
+      tick_time->tm_min % WEATHER_RETRY_MINUTES == 0 &&
+      (weather.cond == COND_NONE || time(NULL) - weather.time >= WEATHER_REFRESH_SEC) ) {
+    request_weather();
+  }
   layer_mark_dirty(window_get_root_layer(s_window));
 }
 
+// Reads a number or toggle; radio groups arrive as strings
+static int read_int(DictionaryIterator *iter, uint32_t key, int current) {
+  Tuple *t = dict_find(iter, key);
+  if( !t ) return current;
+  return (t->type == TUPLE_CSTRING) ? atoi(t->value->cstring) : (int)t->value->int32;
+}
+
+static GColor read_color(DictionaryIterator *iter, uint32_t key, GColor current) {
+  Tuple *t = dict_find(iter, key);
+  return t ? GColorFromHEX(t->value->int32) : current;
+}
+
+// Recolours the icon strip. Its four palette entries are opacity levels of one
+// colour; black/white watches cannot blend, so there each level is on or off.
+static void tint_weather_icons() {
+  GColor *palette = weather_icons ? gbitmap_get_palette(weather_icons) : NULL;
+  if( !palette ) return;
+  static bool levels_read = false;
+  static uint8_t levels[4];
+  for( int i = 0; i < 4; i++ ) {
+    if( !levels_read ) levels[i] = palette[i].a;
+    palette[i] = extra.weathericoncolor;
+    palette[i].a = PBL_IF_COLOR_ELSE(levels[i], levels[i] >= 2 ? 3 : 0);
+  }
+  levels_read = true;
+}
+
 static void in_received_handler(DictionaryIterator *iter, void *context) {
+
+  // weather comes in a message of its own, without any settings
+  Tuple *cond = dict_find(iter, MESSAGE_KEY_weathercond);
+  if( cond ) {
+    weather.cond = (uint8_t)cond->value->int32;
+    weather.hi   = (int16_t)read_int(iter, MESSAGE_KEY_weatherhi, 0);
+    weather.lo   = (int16_t)read_int(iter, MESSAGE_KEY_weatherlo, 0);
+    weather.time = (int32_t)time(NULL);
+    persist_write_data(WEATHER_KEY, &weather, sizeof(weather));
+    layer_mark_dirty(window_get_root_layer(s_window));
+    return;
+  }
+
+  extra.language           = read_int(iter, MESSAGE_KEY_language, extra.language);
+  extra.dateweekday        = read_int(iter, MESSAGE_KEY_dateweekday, extra.dateweekday);
+  extra.dateweekdaycolor   = read_color(iter, MESSAGE_KEY_dateweekdaycolor, extra.dateweekdaycolor);
+  extra.moonring           = read_int(iter, MESSAGE_KEY_moonring, extra.moonring);
+  extra.moonringcolor      = read_color(iter, MESSAGE_KEY_moonringcolor, extra.moonringcolor);
+  extra.stepsbar           = read_int(iter, MESSAGE_KEY_stepsbar, extra.stepsbar);
+  extra.stepsgoal          = read_int(iter, MESSAGE_KEY_stepsgoal, extra.stepsgoal);
+  extra.stepsbarcolor      = read_color(iter, MESSAGE_KEY_stepsbarcolor, extra.stepsbarcolor);
+  extra.showweather        = read_int(iter, MESSAGE_KEY_showweather, extra.showweather);
+  extra.weathertemps       = read_int(iter, MESSAGE_KEY_weathertemps, extra.weathertemps);
+  extra.weatherposdegree   = read_int(iter, MESSAGE_KEY_weatherposdegree, extra.weatherposdegree);
+  extra.weatherpositionrim = read_int(iter, MESSAGE_KEY_weatherpositionrim, extra.weatherpositionrim);
+  extra.weathericoncolor   = read_color(iter, MESSAGE_KEY_weathericoncolor, extra.weathericoncolor);
+  extra.weatherhicolor     = read_color(iter, MESSAGE_KEY_weatherhicolor, extra.weatherhicolor);
+  extra.weatherlocolor     = read_color(iter, MESSAGE_KEY_weatherlocolor, extra.weatherlocolor);
+  tint_weather_icons();
  
   // read background color setting
   Tuple *backcolor_conf = dict_find(iter, MESSAGE_KEY_backcolor);
@@ -1261,6 +1391,23 @@ static void hands_update_proc(Layer *layer, GContext *ctx) {
       }
     }
     
+    // with the weekday on top the window grows to two lines
+    GFont day_font = NULL;
+    GRect day_text = GRectZero;
+    if( extra.dateweekday == 1 ) {
+      static const struct { uint8_t w, h, radius, day_y, day_h, num_y, num_h; } SIZES[] = {
+        { 28, 32, 19, 0, 14, 11, 18 },
+        { 36, 42, 25, 0, 18, 14, 24 },
+        { 44, 52, 31, 0, 24, 19, 28 },
+      };
+      int s = (settings.datesize >= 0 && settings.datesize <= 2) ? settings.datesize : 1;
+      day_font = fonts_get_system_font(s == 0 ? FONT_KEY_GOTHIC_14 : s == 1 ? FONT_KEY_GOTHIC_18 : FONT_KEY_GOTHIC_24);
+      radius   = SIZES[s].radius;
+      square   = GRect( inner.x-SIZES[s].w/2, inner.y-SIZES[s].h/2, SIZES[s].w, SIZES[s].h);
+      day_text = GRect( square.origin.x-4, square.origin.y+SIZES[s].day_y-2, square.size.w+8, SIZES[s].day_h);
+      text     = GRect( square.origin.x-4, square.origin.y+SIZES[s].num_y-2, square.size.w+8, SIZES[s].num_h);
+    }
+
     // setup of colors
     graphics_context_set_text_color(ctx, settings.datetextcolor );
     graphics_context_set_fill_color(ctx, settings.datebackcolor );
@@ -1272,6 +1419,11 @@ static void hands_update_proc(Layer *layer, GContext *ctx) {
       graphics_fill_circle( ctx, inner, radius );
       graphics_draw_circle( ctx, inner, radius );
     }
+    // rounded square date display
+    else if( settings.dateshape == 2 ) {
+      graphics_fill_rect(ctx, square, 5, GCornersAll);
+      graphics_draw_round_rect(ctx, square, 5);
+    }
     // square date display
     else {
       graphics_fill_rect(ctx, GRect(square.origin.x, square.origin.y, square.size.w, square.size.h),0,GCornerNone);
@@ -1280,6 +1432,14 @@ static void hands_update_proc(Layer *layer, GContext *ctx) {
     
     // draw date number  
     graphics_draw_text(ctx, buf, font, text, GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+
+    if( extra.dateweekday == 1 ) {
+      static const char *const DAYS_EN[] = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
+      static const char *const DAYS_DE[] = { "So", "Mo", "Di", "Mi", "Do", "Fr", "Sa" };
+      const char *name = (extra.language == LANGUAGE_GERMAN ? DAYS_DE : DAYS_EN)[t->tm_wday % 7];
+      graphics_context_set_text_color(ctx, extra.dateweekdaycolor );
+      graphics_draw_text(ctx, name, day_font, day_text, GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+    }
 
   }
 
@@ -1762,6 +1922,10 @@ static void draw_steps_text(GContext *ctx, GPoint pos, int32_t steps) {
     }
   }
 
+  if( extra.stepsbar == 1 ) {
+    value_rect.origin.y -= 5;   // make room for the goal bar
+  }
+
   graphics_context_set_stroke_width(ctx, 2);
   graphics_context_set_fill_color(ctx, settings.stepstextbackcolor);
   graphics_context_set_stroke_color(ctx, settings.stepstextbordercolor);
@@ -1775,9 +1939,21 @@ static void draw_steps_text(GContext *ctx, GPoint pos, int32_t steps) {
   }
 
   graphics_context_set_text_color(ctx, settings.stepslabelcolor);
-  graphics_draw_text(ctx, "STEPS", label_font, label_rect, GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+  graphics_draw_text(ctx, extra.language == LANGUAGE_GERMAN ? "SCHRITTE" : "STEPS", label_font, label_rect, GTextOverflowModeFill, GTextAlignmentCenter, NULL);
   graphics_context_set_text_color(ctx, settings.stepsvaluecolor);
   graphics_draw_text(ctx, buf, value_font, value_rect, GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+
+  // progress towards the daily goal, full once it is reached
+  if( extra.stepsbar == 1 && extra.stepsgoal > 0 ) {
+    int bar_w = radius * 11 / 10;
+    GRect bar = GRect(pos.x - bar_w / 2, pos.y + radius * 3 / 4 - 1, bar_w, 4);
+    int fill = steps >= extra.stepsgoal ? bar_w : (int)(bar_w * steps / extra.stepsgoal);
+    graphics_context_set_fill_color(ctx, extra.stepsbarcolor);
+    graphics_context_set_stroke_color(ctx, extra.stepsbarcolor);
+    graphics_context_set_stroke_width(ctx, 1);
+    graphics_draw_rect(ctx, bar);
+    graphics_fill_rect(ctx, GRect(bar.origin.x, bar.origin.y, fill, bar.size.h), 0, GCornerNone);
+  }
 }
 
 // Draws the steps sub-dial: 12 configurable marks (a full turn = 12000
@@ -1901,6 +2077,53 @@ static void draw_steps(GContext *ctx, GPoint center, GRect bounds) {
   } else {
     int32_t dial_radius = bounds.size.w*settings.stepsdialradius/200;
     draw_steps_dial(ctx, inner, dial_radius, steps);
+  }
+}
+
+// Draws the weather symbol with today's high above the low next to it, the
+// whole block centered on pos.
+static void draw_weather(GContext *ctx, GPoint pos, GRect bounds) {
+  if( !weather_icons || weather.cond >= COND_COUNT ) return;
+  if( time(NULL) - weather.time > WEATHER_STALE_SEC ) return;
+
+  const bool large = bounds.size.w >= 200;
+  const int digit_h  = large ? 20 : 11;   // height of the digits in the font
+  const int digit_y  = large ? 10 : 7;    // and the empty space above them
+  const int line_gap = large ? 4 : 5;
+  const int icon_gap = large ? 4 : 3;
+  const int icon     = gbitmap_get_bounds(weather_icons).size.h;
+  GFont hi_font = fonts_get_system_font(large ? FONT_KEY_GOTHIC_28_BOLD : FONT_KEY_GOTHIC_18_BOLD);
+  GFont lo_font = fonts_get_system_font(large ? FONT_KEY_GOTHIC_28 : FONT_KEY_GOTHIC_18);
+
+  char hi[12], lo[12];
+  int text_w = 0;
+  if( extra.weathertemps == 1 ) {
+    snprintf(hi, sizeof(hi), "%d°", weather.hi);
+    snprintf(lo, sizeof(lo), "%d°", weather.lo);
+    const GRect box = GRect(0, 0, 100, 40);
+    int hi_w = graphics_text_layout_get_content_size(hi, hi_font, box, GTextOverflowModeFill, GTextAlignmentLeft).w;
+    int lo_w = graphics_text_layout_get_content_size(lo, lo_font, box, GTextOverflowModeFill, GTextAlignmentLeft).w;
+    text_w = hi_w > lo_w ? hi_w : lo_w;
+  }
+
+  int x = pos.x - (text_w ? icon + icon_gap + text_w : icon) / 2;
+  // drawing through a sub-bitmap leaves the strip's own bounds alone
+  GBitmap *symbol = gbitmap_create_as_sub_bitmap(weather_icons, GRect(weather.cond * icon, 0, icon, icon));
+  if( symbol ) {
+    graphics_context_set_compositing_mode(ctx, GCompOpSet);
+    graphics_draw_bitmap_in_rect(ctx, symbol, GRect(x, pos.y - icon / 2, icon, icon));
+    graphics_context_set_compositing_mode(ctx, GCompOpAssign);
+    gbitmap_destroy(symbol);
+  }
+
+  if( text_w ) {
+    x += icon + icon_gap;
+    int y = pos.y - (2 * digit_h + line_gap) / 2 - digit_y;
+    const int text_h = digit_y + digit_h + 10;
+    graphics_context_set_text_color(ctx, extra.weatherhicolor);
+    graphics_draw_text(ctx, hi, hi_font, GRect(x, y, text_w + 4, text_h), GTextOverflowModeFill, GTextAlignmentLeft, NULL);
+    graphics_context_set_text_color(ctx, extra.weatherlocolor);
+    graphics_draw_text(ctx, lo, lo_font, GRect(x, y + digit_h + line_gap, text_w + 4, text_h), GTextOverflowModeFill, GTextAlignmentLeft, NULL);
   }
 }
 
@@ -2426,6 +2649,21 @@ static void dot_update_proc(Layer *layer, GContext *ctx) {
 
     draw_moon_phase(ctx, inner, settings.moonradius, settings.moonlightcolor, settings.moondarkcolor,
                      settings.moonborder == 1, settings.moonbordercolor, settings.moonhemisphere == 1);
+
+    if( extra.moonring == 1 ) {
+      graphics_context_set_stroke_color(ctx, extra.moonringcolor);
+      graphics_context_set_stroke_width(ctx, 2);
+      graphics_draw_circle(ctx, inner, settings.moonradius + 4);
+    }
+  }
+
+  // weather
+  if( extra.showweather == 1 ) {
+    angle = DEG_TO_TRIGANGLE(extra.weatherposdegree);
+    inner_pos = bounds.size.w*extra.weatherpositionrim/200;
+    inner.y = (int16_t)(-cos_lookup(angle) * (int32_t)inner_pos / TRIG_MAX_RATIO) + center.y;
+    inner.x = (int16_t)(sin_lookup(angle) * (int32_t)inner_pos / TRIG_MAX_RATIO) + center.x;
+    draw_weather(ctx, inner, bounds);
   }
 
   // steps above the marks but below the hands (the default layer)
@@ -2463,6 +2701,8 @@ static void app_focus_changed(bool focused) {
 static void window_load(Window *window) {
 
   load_settings();
+  weather_icons = gbitmap_create_with_resource(RESOURCE_ID_IMAGE_WEATHER);
+  tint_weather_icons();
   
   GRect bounds = layer_get_bounds(window_get_root_layer(s_window));
 
@@ -2534,6 +2774,7 @@ static void deinit() {
   gpath_destroy(small_sign);
   gpath_destroy(medium_sign);
   gpath_destroy(huge_sign);
+  gbitmap_destroy(weather_icons);
 
   window_destroy(s_window);
 }

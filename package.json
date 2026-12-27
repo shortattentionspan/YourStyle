@@ -7,7 +7,9 @@
     "name": "reverse-your-style",
     "pebble": {
         "capabilities": [
-            "health"
+            "configurable",
+            "health",
+            "location"
         ],
         "displayName": "Reverse Your Style",
         "enableMultiJS": true,
@@ -144,11 +146,38 @@
             "battwarnbordercolor",
             "battvibe",
             "battwarninterval",
-            "reversedial"
+            "reversedial",
+            "language",
+            "dateweekday",
+            "dateweekdaycolor",
+            "moonring",
+            "moonringcolor",
+            "stepsbar",
+            "stepsgoal",
+            "stepsbarcolor",
+            "showweather",
+            "weathertemps",
+            "weatherposdegree",
+            "weatherpositionrim",
+            "weathericoncolor",
+            "weatherhicolor",
+            "weatherlocolor",
+            "weathercond",
+            "weatherhi",
+            "weatherlo",
+            "requestweather"
         ],
         "projectType": "native",
         "resources": {
-            "media": []
+            "media": [
+                {
+                    "file": "images/weather.png",
+                    "memoryFormat": "2BitPalette",
+                    "name": "IMAGE_WEATHER",
+                    "storageFormat": "pbi",
+                    "type": "bitmap"
+                }
+            ]
         },
         "sdkVersion": "3",
         "targetPlatforms": [
@@ -158,6 +187,17 @@
             "emery",
             "gabbro",
             "flint"
+        ],
+        "usesPermissions": [
+            "Location",
+            {
+                "name": "Internet",
+                "parameters": {
+                    "domains": [
+                        "api.open-meteo.com"
+                    ]
+                }
+            }
         ],
         "uuid": "14df64f6-ec8e-4ccc-bc96-f56347297cae",
         "watchapp": {

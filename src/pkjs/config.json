@@ -982,6 +982,10 @@
           {
             "label": "Square",
             "value": "1"
+          },
+          {
+            "label": "Rounded Square",
+            "value": "2"
           }
         ],
         "group": "date"
@@ -1049,6 +1053,22 @@
         "messageKey": "datebordercolor",
         "defaultValue": "0xFFFFFF",
         "label": "Rim Color",
+        "group": "date"
+      },
+      {
+        "type": "toggle",
+        "messageKey": "dateweekday",
+        "label": "Show Weekday",
+        "defaultValue": false,
+        "description": "Adds the weekday above the day of the month, in a taller window.",
+        "group": "date"
+      },
+      {
+        "type": "color",
+        "sunlight": false,
+        "messageKey": "dateweekdaycolor",
+        "defaultValue": "0x000000",
+        "label": "Weekday Color",
         "group": "date"
       }
     ]
@@ -1388,6 +1408,23 @@
         "label": "Show Hour Marks",
         "defaultValue": true,
         "group": "appearance"
+      },
+      {
+        "type": "radiogroup",
+        "messageKey": "language",
+        "label": "Language of the Weekday and Steps Label",
+        "defaultValue": "0",
+        "options": [
+          {
+            "label": "English",
+            "value": "0"
+          },
+          {
+            "label": "German",
+            "value": "1"
+          }
+        ],
+        "group": "appearance"
       }
     ]
   },
@@ -1470,10 +1507,136 @@
       },
       {
         "type": "toggle",
+        "messageKey": "moonring",
+        "label": "Show Outer Ring",
+        "defaultValue": false,
+        "group": "moon"
+      },
+      {
+        "type": "color",
+        "sunlight": false,
+        "messageKey": "moonringcolor",
+        "defaultValue": "0x000000",
+        "label": "Outer Ring Color",
+        "group": "moon"
+      },
+      {
+        "type": "toggle",
         "messageKey": "moonhemisphere",
         "label": "Southern Hemisphere (mirror phase)",
         "defaultValue": false,
         "group": "moon"
+      }
+    ]
+  },
+  {
+    "type": "section",
+    "items": [
+      {
+        "type": "heading",
+        "defaultValue": "Weather Settings",
+        "id": "heading-weather"
+      },
+      {
+        "type": "text",
+        "defaultValue": "Weather comes from <a href='https://open-meteo.com'>Open-Meteo</a>, about every 30 minutes. While it is switched on, your phone's approximate location is sent to that service. No account is needed.",
+        "group": "weather"
+      },
+      {
+        "type": "toggle",
+        "messageKey": "showweather",
+        "label": "Show Weather",
+        "defaultValue": false,
+        "group": "weather"
+      },
+      {
+        "type": "radiogroup",
+        "messageKey": "weathersymbol",
+        "label": "Symbol Shows",
+        "defaultValue": "0",
+        "options": [
+          {
+            "label": "Current conditions",
+            "value": "0"
+          },
+          {
+            "label": "Today's forecast",
+            "value": "1"
+          }
+        ],
+        "group": "weather"
+      },
+      {
+        "type": "toggle",
+        "messageKey": "weathertemps",
+        "label": "Show Today's High and Low",
+        "defaultValue": true,
+        "group": "weather"
+      },
+      {
+        "type": "radiogroup",
+        "messageKey": "weatherunit",
+        "label": "Temperature Unit",
+        "defaultValue": "0",
+        "options": [
+          {
+            "label": "Automatic (by phone region)",
+            "value": "0"
+          },
+          {
+            "label": "Celsius",
+            "value": "1"
+          },
+          {
+            "label": "Fahrenheit",
+            "value": "2"
+          }
+        ],
+        "group": "weather"
+      },
+      {
+        "type": "slider",
+        "messageKey": "weatherposdegree",
+        "defaultValue": 0,
+        "label": "Position (degree)",
+        "min": 0,
+        "max": 360,
+        "step": 5,
+        "group": "weather"
+      },
+      {
+        "type": "slider",
+        "messageKey": "weatherpositionrim",
+        "defaultValue": 45,
+        "label": "Position (0 = center, 100 = rim)",
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "group": "weather"
+      },
+      {
+        "type": "color",
+        "sunlight": false,
+        "messageKey": "weathericoncolor",
+        "defaultValue": "0x000000",
+        "label": "Symbol Color",
+        "group": "weather"
+      },
+      {
+        "type": "color",
+        "sunlight": false,
+        "messageKey": "weatherhicolor",
+        "defaultValue": "0x000000",
+        "label": "High Temperature Color",
+        "group": "weather"
+      },
+      {
+        "type": "color",
+        "sunlight": false,
+        "messageKey": "weatherlocolor",
+        "defaultValue": "0x000000",
+        "label": "Low Temperature Color",
+        "group": "weather"
       }
     ]
   },
@@ -1593,6 +1756,32 @@
         "messageKey": "stepstextbordercolor",
         "defaultValue": "0x000000",
         "label": "Border Color",
+        "group": "steps"
+      },
+      {
+        "type": "toggle",
+        "messageKey": "stepsbar",
+        "label": "Show Goal Bar",
+        "defaultValue": false,
+        "description": "Adds a bar below the step count that fills up towards the daily goal.",
+        "group": "steps"
+      },
+      {
+        "type": "slider",
+        "messageKey": "stepsgoal",
+        "defaultValue": 10000,
+        "label": "Daily Goal",
+        "min": 1000,
+        "max": 30000,
+        "step": 500,
+        "group": "steps"
+      },
+      {
+        "type": "color",
+        "sunlight": false,
+        "messageKey": "stepsbarcolor",
+        "defaultValue": "0x000000",
+        "label": "Goal Bar Color",
         "group": "steps"
       },
       {

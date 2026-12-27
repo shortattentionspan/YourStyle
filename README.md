@@ -27,6 +27,22 @@ something entirely your own.
   12 o'clock, optionally extended to the case rim on rectangular watches
 - **Minute marks**: every 5th or 15th minute, with gaps around the hour marks
 
+## Complications
+
+Each can be placed, coloured and switched on separately:
+
+- **Weather**: symbol with today's high and low, from
+  [Open-Meteo](https://open-meteo.com) about every 30 minutes. Off by default;
+  while it is on, the phone's approximate location (rounded to about 1 km) is
+  sent to that service
+- **Date**: day of the month, optionally with the weekday in English or German
+- **Steps**: count with an optional bar towards a daily goal, or a sub-dial
+- **Moon phase**: optionally with an outer ring
+- **Battery** and **Bluetooth**
+
+The weather, weekday, goal bar and moon ring come from
+[Your Style Light](https://github.com/ProggroP/YourStyleLight), also by Axel Kark.
+
 ## Platforms
 
 - Pebble Time 2 (`emery`)
@@ -49,4 +65,7 @@ The repository can also be imported into CloudPebble as is.
 
 ## License
 
-MIT License, see [LICENSE](LICENSE).
+MIT License, see [LICENSE](LICENSE). The weather symbols are rendered from
+[Weather Icons](https://erikflowers.github.io/weather-icons/) by Erik Flowers
+and Lukas Bischoff with `tools/make_icons.py`, and are under the SIL Open Font
+License 1.1, see [LICENSES/WeatherIcons-OFL.txt](LICENSES/WeatherIcons-OFL.txt).

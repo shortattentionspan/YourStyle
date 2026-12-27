@@ -194,7 +194,24 @@ module.exports = function (minified) {
     ['stepsmarkthickness', 'n', 5, 0],
     ['stepsmarkinnerpos', 'n', 8, 0],
     ['stepsmarkouterpos', 'n', 8, 0],
-    ['reversedial', 'b', 1, 0]
+    ['reversedial', 'b', 1, 0],
+    ['language', 'r', 4, 0],
+    ['dateweekday', 'b', 1, 0],
+    ['dateweekdaycolor', 'c', 6, 0],
+    ['moonring', 'b', 1, 0],
+    ['moonringcolor', 'c', 6, 0],
+    ['stepsbar', 'b', 1, 0],
+    ['stepsgoal', 'n', 15, 0],
+    ['stepsbarcolor', 'c', 6, 0],
+    ['showweather', 'b', 1, 0],
+    ['weathertemps', 'b', 1, 0],
+    ['weatherposdegree', 'n', 10, 0],
+    ['weatherpositionrim', 'n', 8, 0],
+    ['weathericoncolor', 'c', 6, 0],
+    ['weatherhicolor', 'c', 6, 0],
+    ['weatherlocolor', 'c', 6, 0],
+    ['weathersymbol', 'r', 4, 0],
+    ['weatherunit', 'r', 4, 0]
   ];
 
   // Crockford base32: no I, L, O or U, so nothing looks like anything else.
@@ -440,6 +457,7 @@ module.exports = function (minified) {
     'battery',
     'appearance',
     'moon',
+    'weather',
     'steps'
   ];
 

@@ -34,7 +34,8 @@ Each can be placed, coloured and switched on separately:
 - **Weather**: symbol with today's high and low, from
   [Open-Meteo](https://open-meteo.com) about every 30 minutes. Off by default;
   while it is on, the phone's approximate location (rounded to about 1 km) is
-  sent to that service
+  sent to that service. Without updates the display tilts after an hour, 15
+  degrees per hour, until it is upside down
 - **Date**: day of the month, optionally with the weekday in English or German
 - **Steps**: count with an optional bar towards a daily goal, or a sub-dial
 - **Moon phase**: optionally with an outer ring

@@ -198,7 +198,9 @@ static ExtraSettings extra;
 
 #define WEATHER_REFRESH_SEC    (30 * 60)      // ask for new data at this age
 #define WEATHER_RETRY_MINUTES  5              // and then this often until it comes
-#define WEATHER_STALE_SEC      (3 * 60 * 60)  // hide data older than this
+#define WEATHER_FRESH_SEC      (60 * 60)      // upright up to this age
+#define WEATHER_TILT_STEP      5              // then tilted in steps of 5 degrees,
+#define WEATHER_TILT_STEP_SEC  (20 * 60)      // 15 per hour, until upside down
 
 typedef struct Weather {
   int32_t time;
@@ -2352,10 +2354,7 @@ static void draw_steps(GContext *ctx, GPoint center, GRect bounds) {
 
 // Draws the weather symbol with today's high above the low next to it, the
 // whole block centered on pos.
-static void draw_weather(GContext *ctx, GPoint pos, GRect bounds) {
-  if( !weather_icons || weather.cond >= COND_COUNT ) return;
-  if( time(NULL) - weather.time > WEATHER_STALE_SEC ) return;
-
+static void draw_weather_upright(GContext *ctx, GPoint pos, GRect bounds) {
   const bool large = bounds.size.w >= 200;
   const int digit_h  = large ? 20 : 11;   // height of the digits in the font
   const int digit_y  = large ? 10 : 7;    // and the empty space above them
@@ -2394,6 +2393,126 @@ static void draw_weather(GContext *ctx, GPoint pos, GRect bounds) {
     graphics_draw_text(ctx, hi, hi_font, GRect(x, y, text_w + 4, text_h), GTextOverflowModeFill, GTextAlignmentLeft, NULL);
     graphics_context_set_text_color(ctx, extra.weatherlocolor);
     graphics_draw_text(ctx, lo, lo_font, GRect(x, y + digit_h + line_gap, text_w + 4, text_h), GTextOverflowModeFill, GTextAlignmentLeft, NULL);
+  }
+}
+
+// One byte per pixel on all watches: the color, or 0 and 1 for black and white
+static uint8_t read_pixel(const GBitmapDataRowInfo *row, int x) {
+  return PBL_IF_COLOR_ELSE(row->data[x], (row->data[x / 8] >> (x % 8)) & 1);
+}
+
+static void write_pixel(const GBitmapDataRowInfo *row, int x, uint8_t pixel) {
+#ifdef PBL_COLOR
+  row->data[x] = pixel;
+#else
+  if( pixel ) row->data[x / 8] |= 1 << (x % 8);
+  else        row->data[x / 8] &= ~(1 << (x % 8));
+#endif
+}
+
+// Draws the weather turned clockwise by the given angle. It is first drawn
+// upright in the middle of the screen, where it always fits, taken from there
+// and put in place pixel by pixel, smoothed on color watches. Returns false
+// if there is no memory for that.
+static bool draw_weather_tilted(GContext *ctx, GPoint pos, GRect bounds, int degree) {
+  // half the size of the upright block, with some margin
+  const int half_w = bounds.size.w >= 200 ? 54 : 40;
+  const int half_h = bounds.size.w >= 200 ? 28 : 22;
+  const int w = 2 * half_w + 1, h = 2 * half_h + 1;
+  const int left = bounds.size.w / 2 - half_w, top = bounds.size.h / 2 - half_h;
+  const uint8_t empty = PBL_IF_COLOR_ELSE(settings.backcolor.argb,
+                                          settings.backcolor.r + settings.backcolor.g + settings.backcolor.b >= 5);
+
+  uint8_t *screen = malloc(2 * w * h);
+  if( !screen ) return false;
+  uint8_t *block = screen + w * h;
+
+  GBitmap *frame = graphics_capture_frame_buffer(ctx);
+  if( !frame ) {
+    free(screen);
+    return false;
+  }
+  for( int y = 0; y < h; y++ ) {
+    const GBitmapDataRowInfo row = gbitmap_get_data_row_info(frame, top + y);
+    for( int x = 0; x < w; x++ ) {
+      screen[y * w + x] = read_pixel(&row, left + x);
+      write_pixel(&row, left + x, empty);
+    }
+  }
+  graphics_release_frame_buffer(ctx, frame);
+
+  draw_weather_upright(ctx, GPoint(left + half_w, top + half_h), bounds);
+
+  frame = graphics_capture_frame_buffer(ctx);
+  if( !frame ) {
+    free(screen);
+    return false;
+  }
+  for( int y = 0; y < h; y++ ) {
+    const GBitmapDataRowInfo row = gbitmap_get_data_row_info(frame, top + y);
+    for( int x = 0; x < w; x++ ) {
+      block[y * w + x] = read_pixel(&row, left + x);
+      write_pixel(&row, left + x, screen[y * w + x]);
+    }
+  }
+
+  const int32_t sn = sin_lookup(DEG_TO_TRIGANGLE(degree)), cs = cos_lookup(DEG_TO_TRIGANGLE(degree));
+  const int reach = half_w + half_h / 2;   // more than half the diagonal
+  const GRect frame_bounds = gbitmap_get_bounds(frame);
+  for( int dy = -reach; dy <= reach; dy++ ) {
+    if( pos.y + dy < 0 || pos.y + dy >= frame_bounds.size.h ) continue;
+    const GBitmapDataRowInfo row = gbitmap_get_data_row_info(frame, pos.y + dy);
+    for( int dx = -reach; dx <= reach; dx++ ) {
+      const int x = pos.x + dx;
+      if( x < row.min_x || x > row.max_x ) continue;
+
+      // where this pixel comes from, in 1/16 pixels
+      const int unit = TRIG_MAX_RATIO / 16;
+      const int u = (dx * cs + dy * sn + half_w * TRIG_MAX_RATIO + unit / 2) / unit;
+      const int v = (dy * cs - dx * sn + half_h * TRIG_MAX_RATIO + unit / 2) / unit;
+#ifdef PBL_COLOR
+      if( u < 0 || v < 0 || u >= (w - 1) * 16 || v >= (h - 1) * 16 ) continue;
+      const uint8_t *from = block + (v / 16) * w + u / 16;
+      const uint8_t near[4] = { from[0], from[1], from[w], from[w + 1] };
+      if( near[0] == empty && near[1] == empty && near[2] == empty && near[3] == empty ) continue;
+      const int fx = u % 16, fy = v % 16;
+      const int share[4] = { (16 - fx) * (16 - fy), fx * (16 - fy), (16 - fx) * fy, fx * fy };
+      int r = 128, g = 128, b = 128;
+      for( int i = 0; i < 4; i++ ) {
+        const GColor c = { .argb = near[i] == empty ? row.data[x] : near[i] };
+        r += c.r * share[i];
+        g += c.g * share[i];
+        b += c.b * share[i];
+      }
+      GColor mix = { .argb = 0 };
+      mix.a = 3;
+      mix.r = r / 256;
+      mix.g = g / 256;
+      mix.b = b / 256;
+      write_pixel(&row, x, mix.argb);
+#else
+      const int col = (u + 8) / 16, line = (v + 8) / 16;
+      if( u < 0 || v < 0 || col >= w || line >= h ) continue;
+      const uint8_t pixel = block[line * w + col];
+      if( pixel != empty ) write_pixel(&row, x, pixel);
+#endif
+    }
+  }
+  graphics_release_frame_buffer(ctx, frame);
+  free(screen);
+  return true;
+}
+
+// Draws the weather, tilted further and further as it gets old.
+static void draw_weather(GContext *ctx, GPoint pos, GRect bounds) {
+  if( !weather_icons || weather.cond >= COND_COUNT ) return;
+
+  const int32_t age = time(NULL) - weather.time;
+  int degree = age <= WEATHER_FRESH_SEC ? 0 : (age - WEATHER_FRESH_SEC) / WEATHER_TILT_STEP_SEC * WEATHER_TILT_STEP;
+  if( degree > 180 ) degree = 180;
+
+  if( degree == 0 || !draw_weather_tilted(ctx, pos, bounds, degree) ) {
+    draw_weather_upright(ctx, pos, bounds);
   }
 }
 

@@ -1,9 +1,9 @@
 # Reverse Your Style
 
-*An analogue watchface you design yourself, with an option to run backwards.*
+*An analogue watchface you design yourself, running backwards.*
 
 Based on [Your Style](https://github.com/ProggroP/YourStyle) by Axel Kark, with
-a **Reverse Dial** setting added. It has its own app ID, so both can be
+a **Reverse Dial** setting added, on by default. It has its own app ID, so both can be
 installed side by side.
 
 A Pebble watchface (v2.3.0). Every part of the dial is adjustable on the
@@ -21,6 +21,7 @@ something entirely your own.
 - **Lengths**: each hand from the centre to the rim, the inner start of the
   hands, and optional snapping of the hands to 6° steps
 - **Reverse dial**: run the hands and hour numbers counterclockwise
+  (on by default; turn it off for a normal dial)
 - **Hand fillings**: start and end position
 - **Hour marks**: all, even or odd hours, gaps at certain hours, all except
   12 o'clock, optionally extended to the case rim on rectangular watches

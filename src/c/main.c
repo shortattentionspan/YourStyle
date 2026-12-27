@@ -322,7 +322,7 @@ static void default_settings() {
   settings.showcenteraxis         = 1;
   settings.centerhubcolor         = GColorBlack;
   settings.centeraxiscolor        = GColorDarkGray;
-  settings.reversedial            = 0;
+  settings.reversedial            = 1;
 }
 
 // Read settings from persistent storage

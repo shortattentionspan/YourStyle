@@ -1363,7 +1363,7 @@
       {
         "type": "toggle",
         "messageKey": "reversedial",
-        "defaultValue": false,
+        "defaultValue": true,
         "label": "Reverse Dial",
         "description": "Runs the watch counterclockwise: the hands turn backwards and the hour numbers are mirrored to match, with 12 still at the top.",
         "group": "appearance"

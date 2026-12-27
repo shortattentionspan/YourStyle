@@ -1,11 +1,11 @@
 [
   {
     "type": "heading",
-    "defaultValue": "Your Style Configuration"
+    "defaultValue": "Reverse Your Style Configuration"
   },
   {
     "type": "text",
-    "defaultValue": "Configure the Your Style Watchface."
+    "defaultValue": "Configure the Reverse Your Style Watchface."
   },
   {
     "type": "section",

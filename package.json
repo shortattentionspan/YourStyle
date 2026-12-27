@@ -4,12 +4,12 @@
         "@rebble/clay": "1.0.8"
     },
     "keywords": [],
-    "name": "your-style",
+    "name": "reverse-your-style",
     "pebble": {
         "capabilities": [
             "health"
         ],
-        "displayName": "Your Style",
+        "displayName": "Reverse Your Style",
         "enableMultiJS": true,
         "messageKeys": [
             "screenoffsety",
@@ -159,7 +159,7 @@
             "gabbro",
             "flint"
         ],
-        "uuid": "b944d379-5f80-411e-966a-6cbfd7e82dfa",
+        "uuid": "14df64f6-ec8e-4ccc-bc96-f56347297cae",
         "watchapp": {
             "watchface": true
         }

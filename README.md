@@ -16,6 +16,7 @@ something entirely your own.
 - **Colours**: background, each hand, each hand filling, hour and minute marks
 - **Lengths**: each hand from the centre to the rim, the inner start of the
   hands, and optional snapping of the hands to 6° steps
+- **Reverse dial**: run the hands and hour numbers counterclockwise
 - **Hand fillings**: start and end position
 - **Hour marks**: all, even or odd hours, gaps at certain hours, all except
   12 o'clock, optionally extended to the case rim on rectangular watches

@@ -141,6 +141,7 @@ typedef struct ClaySettings {
   int showcenteraxis;
   GColor centerhubcolor;
   GColor centeraxiscolor;
+  int reversedial;
 } ClaySettings;
 
 // An instance of the struct
@@ -321,6 +322,7 @@ static void default_settings() {
   settings.showcenteraxis         = 1;
   settings.centerhubcolor         = GColorBlack;
   settings.centeraxiscolor        = GColorDarkGray;
+  settings.reversedial            = 0;
 }
 
 // Read settings from persistent storage
@@ -1140,6 +1142,12 @@ static void in_received_handler(DictionaryIterator *iter, void *context) {
     settings.hourmarkstyle = atoi(buf);
   }
 
+  // read reverse dial setting
+  Tuple *reversedial_conf = dict_find(iter, MESSAGE_KEY_reversedial);
+  if( reversedial_conf ) {
+    settings.reversedial = reversedial_conf->value->int32;
+  }
+
   save_settings();
   
   layer_mark_dirty(window_get_root_layer(s_window));
@@ -1157,6 +1165,15 @@ static void in_received_handler(DictionaryIterator *iter, void *context) {
 
 
 static void draw_steps(GContext *ctx, GPoint center, GRect bounds);
+
+// Maps a clockwise position on the clock dial (in degrees, 0 = 12 o'clock) to
+// where it is drawn: mirrored left to right when the dial runs in reverse.
+// Only for things that tell the time (hands, hour numbers); positions the user
+// picks directly, such as the date, stay where they were put.
+static int dial_deg(int deg) {
+  deg %= 360;
+  return (settings.reversedial == 1) ? (360 - deg) % 360 : deg;
+}
 
 static void hands_update_proc(Layer *layer, GContext *ctx) {
 
@@ -1180,6 +1197,9 @@ static void hands_update_proc(Layer *layer, GContext *ctx) {
     mindeg  = (mindeg/6)*6;
     secdeg  = (secdeg/6)*6;
   }
+  hourdeg = dial_deg(hourdeg);
+  mindeg  = dial_deg(mindeg);
+  secdeg  = dial_deg(secdeg);
 
   int angle = 0;
 
@@ -2163,7 +2183,7 @@ static void dot_update_proc(Layer *layer, GContext *ctx) {
         };
         for (int i=0; i<12; i+=1) 
         {
-	        angle = DEG_TO_TRIGANGLE(i*30);
+	        angle = DEG_TO_TRIGANGLE(dial_deg(i*30));
         inner = mark_point(center, bounds, angle, settings.numberpos, settings.numberrim);
 	        // Draw number
           if( settings.numberset == 0 ) {
@@ -2186,7 +2206,7 @@ static void dot_update_proc(Layer *layer, GContext *ctx) {
         };
         for (int i=0; i<6; i+=1) 
         {
-	        angle = DEG_TO_TRIGANGLE(i*60);
+	        angle = DEG_TO_TRIGANGLE(dial_deg(i*60));
         inner = mark_point(center, bounds, angle, settings.numberpos, settings.numberrim);
 	        // Draw number
           if( settings.numberset == 0 ) {
@@ -2209,7 +2229,7 @@ static void dot_update_proc(Layer *layer, GContext *ctx) {
         };
         for (int i=0; i<6; i+=1) 
         {
-	        angle = DEG_TO_TRIGANGLE((i*60)+30);
+	        angle = DEG_TO_TRIGANGLE(dial_deg((i*60)+30));
         inner = mark_point(center, bounds, angle, settings.numberpos, settings.numberrim);
 	        // Draw number
           if( settings.numberset == 0 ) {
@@ -2232,7 +2252,7 @@ static void dot_update_proc(Layer *layer, GContext *ctx) {
         };
         for (int i=0; i<4; i+=1) 
         {
-	        angle = DEG_TO_TRIGANGLE(i*90);
+	        angle = DEG_TO_TRIGANGLE(dial_deg(i*90));
         inner = mark_point(center, bounds, angle, settings.numberpos, settings.numberrim);
 	        // Draw number
           if( settings.numberset == 0 ) {
@@ -2255,7 +2275,7 @@ static void dot_update_proc(Layer *layer, GContext *ctx) {
         };
         for (int i=0; i<3; i+=1) 
         {
-	        angle = DEG_TO_TRIGANGLE(i*90);
+	        angle = DEG_TO_TRIGANGLE(dial_deg(i*90));
         inner = mark_point(center, bounds, angle, settings.numberpos, settings.numberrim);
 	        // Draw number
           if( settings.numberset == 0 ) {
@@ -2278,7 +2298,7 @@ static void dot_update_proc(Layer *layer, GContext *ctx) {
         };
         for (int i=0; i<3; i+=1) 
         {
-	        angle = DEG_TO_TRIGANGLE((i*90)+180);
+	        angle = DEG_TO_TRIGANGLE(dial_deg((i*90)+180));
         inner = mark_point(center, bounds, angle, settings.numberpos, settings.numberrim);
 	        // Draw number
           if( settings.numberset == 0 ) {
@@ -2301,7 +2321,7 @@ static void dot_update_proc(Layer *layer, GContext *ctx) {
         };
         for (int i=0; i<3; i+=1) 
         {
-	        angle = DEG_TO_TRIGANGLE((i*90)+270);
+	        angle = DEG_TO_TRIGANGLE(dial_deg((i*90)+270));
         inner = mark_point(center, bounds, angle, settings.numberpos, settings.numberrim);
 	        // Draw number
           if( settings.numberset == 0 ) {
@@ -2324,7 +2344,7 @@ static void dot_update_proc(Layer *layer, GContext *ctx) {
         };
         for (int i=0; i<3; i+=1) 
         {
-	        angle = DEG_TO_TRIGANGLE((i*90)+90);
+	        angle = DEG_TO_TRIGANGLE(dial_deg((i*90)+90));
         inner = mark_point(center, bounds, angle, settings.numberpos, settings.numberrim);
 	        // Draw number
           if( settings.numberset == 0 ) {
@@ -2347,7 +2367,7 @@ static void dot_update_proc(Layer *layer, GContext *ctx) {
         };
         for (int i=0; i<2; i+=1) 
         {
-	        angle = DEG_TO_TRIGANGLE(i*180);
+	        angle = DEG_TO_TRIGANGLE(dial_deg(i*180));
         inner = mark_point(center, bounds, angle, settings.numberpos, settings.numberrim);
 	        // Draw number
           if( settings.numberset == 0 ) {
@@ -2370,7 +2390,7 @@ static void dot_update_proc(Layer *layer, GContext *ctx) {
         };
         for (int i=0; i<2; i+=1) 
         {
-	        angle = DEG_TO_TRIGANGLE((i*180)+90);
+	        angle = DEG_TO_TRIGANGLE(dial_deg((i*180)+90));
         inner = mark_point(center, bounds, angle, settings.numberpos, settings.numberrim);
 	        // Draw number
           if( settings.numberset == 0 ) {
@@ -2383,7 +2403,7 @@ static void dot_update_proc(Layer *layer, GContext *ctx) {
       }
       // only twelve as digit
       case 10: {
-        angle = DEG_TO_TRIGANGLE(0);
+        angle = DEG_TO_TRIGANGLE(dial_deg(0));
         inner = mark_point(center, bounds, angle, settings.numberpos, settings.numberrim);
         // Draw number
         if( settings.numberset == 0 ) {

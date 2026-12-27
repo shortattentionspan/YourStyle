@@ -193,7 +193,8 @@ module.exports = function (minified) {
     ['stepsmarkcolor', 'c', 6, 0],
     ['stepsmarkthickness', 'n', 5, 0],
     ['stepsmarkinnerpos', 'n', 8, 0],
-    ['stepsmarkouterpos', 'n', 8, 0]
+    ['stepsmarkouterpos', 'n', 8, 0],
+    ['reversedial', 'b', 1, 0]
   ];
 
   // Crockford base32: no I, L, O or U, so nothing looks like anything else.

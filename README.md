@@ -78,3 +78,6 @@ MIT License, see [LICENSE](LICENSE). The weather symbols are rendered from
 [Weather Icons](https://erikflowers.github.io/weather-icons/) by Erik Flowers
 and Lukas Bischoff with `tools/make_icons.py`, and are under the SIL Open Font
 License 1.1, see [LICENSES/WeatherIcons-OFL.txt](LICENSES/WeatherIcons-OFL.txt).
+
+The optional hour number fonts, Barlow, Bebas Neue, Rajdhani, Righteous and
+Audiowide, are under the same license; see their files in [LICENSES](LICENSES).

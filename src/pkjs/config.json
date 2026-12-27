@@ -638,6 +638,40 @@
       },
       {
         "type": "radiogroup",
+        "messageKey": "numbertype",
+        "label": "Select Font",
+        "description": "Only the Pebble font comes in 9 pt. and bold; the others are shown in 14 pt. and their own weight instead.",
+        "defaultValue": "0",
+        "options": [
+          {
+            "label": "Pebble",
+            "value": "0"
+          },
+          {
+            "label": "Barlow",
+            "value": "1"
+          },
+          {
+            "label": "Bebas Neue",
+            "value": "2"
+          },
+          {
+            "label": "Rajdhani",
+            "value": "3"
+          },
+          {
+            "label": "Righteous",
+            "value": "4"
+          },
+          {
+            "label": "Audiowide",
+            "value": "5"
+          }
+        ],
+        "group": "numbers"
+      },
+      {
+        "type": "radiogroup",
         "messageKey": "numberfont",
         "label": "Select Font Size",
         "defaultValue": "0",

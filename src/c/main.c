@@ -185,6 +185,7 @@ typedef struct ExtraSettings {
   GColor alarmtextcolor;
   GColor alarmbackcolor;
   GColor alarmbordercolor;
+  uint8_t numbertype; // font of the hour numbers: 0 Pebble's, else NUMBER_FONTS
 } ExtraSettings;
 
 static ExtraSettings extra;
@@ -525,6 +526,7 @@ static void in_received_handler(DictionaryIterator *iter, void *context) {
   extra.alarmtextcolor     = read_color(iter, MESSAGE_KEY_alarmtextcolor, extra.alarmtextcolor);
   extra.alarmbackcolor     = read_color(iter, MESSAGE_KEY_alarmbackcolor, extra.alarmbackcolor);
   extra.alarmbordercolor   = read_color(iter, MESSAGE_KEY_alarmbordercolor, extra.alarmbordercolor);
+  extra.numbertype         = read_int(iter, MESSAGE_KEY_numbertype, extra.numbertype);
   extra.language           = read_int(iter, MESSAGE_KEY_language, extra.language);
   extra.dateweekday        = read_int(iter, MESSAGE_KEY_dateweekday, extra.dateweekday);
   extra.dateweekdaycolor   = read_color(iter, MESSAGE_KEY_dateweekdaycolor, extra.dateweekdaycolor);
@@ -2517,6 +2519,56 @@ static void draw_weather(GContext *ctx, GPoint pos, GRect bounds) {
   }
 }
 
+// Fonts for the hour numbers besides the ones built into the watch, by the
+// numbertype setting (from 1) and size
+#define NUMBER_SIZES 5   // 14, 18, 24, 28 and 30 pt.
+static const uint32_t NUMBER_FONTS[][NUMBER_SIZES] = {
+  { RESOURCE_ID_FONT_BARLOW_14, RESOURCE_ID_FONT_BARLOW_18, RESOURCE_ID_FONT_BARLOW_24, RESOURCE_ID_FONT_BARLOW_28, RESOURCE_ID_FONT_BARLOW_30 },
+  { RESOURCE_ID_FONT_BEBAS_14, RESOURCE_ID_FONT_BEBAS_18, RESOURCE_ID_FONT_BEBAS_24, RESOURCE_ID_FONT_BEBAS_28, RESOURCE_ID_FONT_BEBAS_30 },
+  { RESOURCE_ID_FONT_RAJDHANI_14, RESOURCE_ID_FONT_RAJDHANI_18, RESOURCE_ID_FONT_RAJDHANI_24, RESOURCE_ID_FONT_RAJDHANI_28, RESOURCE_ID_FONT_RAJDHANI_30 },
+  { RESOURCE_ID_FONT_RIGHTEOUS_14, RESOURCE_ID_FONT_RIGHTEOUS_18, RESOURCE_ID_FONT_RIGHTEOUS_24, RESOURCE_ID_FONT_RIGHTEOUS_28, RESOURCE_ID_FONT_RIGHTEOUS_30 },
+  { RESOURCE_ID_FONT_AUDIOWIDE_14, RESOURCE_ID_FONT_AUDIOWIDE_18, RESOURCE_ID_FONT_AUDIOWIDE_24, RESOURCE_ID_FONT_AUDIOWIDE_28, RESOURCE_ID_FONT_AUDIOWIDE_30 }
+};
+// Distance of the middle of the digits from the top of the text box
+static const uint8_t NUMBER_MIDDLES[][NUMBER_SIZES] = {
+  { 8, 12, 15, 18, 19 },
+  { 9, 11, 15, 18, 19 },
+  { 9, 12, 16, 19, 20 },
+  { 8, 11, 15, 18, 19 },
+  { 9, 11, 15, 18, 19 }
+};
+
+static GFont number_font;        // NULL when a built-in font is used
+static uint32_t number_font_id;  // resource number_font was loaded from
+static int number_middle;
+
+// Loads the font the settings ask for, unless it already is
+static void update_number_font() {
+  // from the numberfont setting: 9, 14, 14 bold, 18, 18 bold and so on
+  static const uint8_t SIZE_INDEX[] = { 0, 0, 0, 1, 1, 2, 2, 3, 3, 4 };
+  uint32_t id = 0;
+  if( extra.numbertype >= 1 && extra.numbertype <= ARRAY_LENGTH(NUMBER_FONTS) ) {
+    const bool known = settings.numberfont >= 0 && settings.numberfont < (int)ARRAY_LENGTH(SIZE_INDEX);
+    const int size = known ? SIZE_INDEX[settings.numberfont] : 0;
+    id = NUMBER_FONTS[extra.numbertype - 1][size];
+    number_middle = NUMBER_MIDDLES[extra.numbertype - 1][size];
+  }
+  if( id == number_font_id ) return;
+  if( number_font ) fonts_unload_custom_font(number_font);
+  number_font = id ? fonts_load_custom_font(resource_get_handle(id)) : NULL;
+  number_font_id = id;
+}
+
+// Draws an hour number centered on pos, in number_font if there is one
+static void draw_dial_number(GContext *ctx, const char *text, GFont font, GPoint pos, int textsize) {
+  GRect box = GRect(pos.x - textsize, pos.y - textsize / 2 - 2, 2 * textsize, textsize);
+  if( number_font ) {
+    font = number_font;
+    box = GRect(pos.x - 60, pos.y - number_middle, 120, 50);
+  }
+  graphics_draw_text(ctx, text, font, box, GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+}
+
 static void dot_update_proc(Layer *layer, GContext *ctx) {
   
   GRect bounds  = layer_get_bounds(s_dot_layer);
@@ -2723,6 +2775,7 @@ static void dot_update_proc(Layer *layer, GContext *ctx) {
   
   if( settings.shownumbers == 1 ) {
     graphics_context_set_text_color(ctx, settings.numbercolor);
+    update_number_font();
     switch( settings.numberfont ) 
     {
       case 0:  { 
@@ -2800,9 +2853,9 @@ static void dot_update_proc(Layer *layer, GContext *ctx) {
         inner = mark_point(center, bounds, angle, settings.numberpos, settings.numberrim);
 	        // Draw number
           if( settings.numberset == 0 ) {
-            graphics_draw_text(ctx, nums[i], font, GRect(inner.x-textsize, inner.y-(textsize/2)-2, 2*textsize, textsize), GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+            draw_dial_number(ctx, nums[i], font, inner, textsize);
           } else {
-            graphics_draw_text(ctx, romans[i], font, GRect(inner.x-textsize, inner.y-(textsize/2)-2, 2*textsize, textsize), GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+            draw_dial_number(ctx, romans[i], font, inner, textsize);
           }  
  	      }
         break;
@@ -2823,9 +2876,9 @@ static void dot_update_proc(Layer *layer, GContext *ctx) {
         inner = mark_point(center, bounds, angle, settings.numberpos, settings.numberrim);
 	        // Draw number
           if( settings.numberset == 0 ) {
-            graphics_draw_text(ctx, nums[i], font, GRect(inner.x-textsize, inner.y-(textsize/2)-2, 2*textsize, textsize), GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+            draw_dial_number(ctx, nums[i], font, inner, textsize);
           } else {
-            graphics_draw_text(ctx, romans[i], font, GRect(inner.x-textsize, inner.y-(textsize/2)-2, 2*textsize, textsize), GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+            draw_dial_number(ctx, romans[i], font, inner, textsize);
           }  
  	      }
         break;
@@ -2846,9 +2899,9 @@ static void dot_update_proc(Layer *layer, GContext *ctx) {
         inner = mark_point(center, bounds, angle, settings.numberpos, settings.numberrim);
 	        // Draw number
           if( settings.numberset == 0 ) {
-            graphics_draw_text(ctx, nums[i], font, GRect(inner.x-textsize, inner.y-(textsize/2)-2, 2*textsize, textsize), GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+            draw_dial_number(ctx, nums[i], font, inner, textsize);
           } else {
-            graphics_draw_text(ctx, romans[i], font, GRect(inner.x-textsize, inner.y-(textsize/2)-2, 2*textsize, textsize), GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+            draw_dial_number(ctx, romans[i], font, inner, textsize);
           }  
  	      }
         break;
@@ -2869,9 +2922,9 @@ static void dot_update_proc(Layer *layer, GContext *ctx) {
         inner = mark_point(center, bounds, angle, settings.numberpos, settings.numberrim);
 	        // Draw number
           if( settings.numberset == 0 ) {
-            graphics_draw_text(ctx, nums[i], font, GRect(inner.x-textsize, inner.y-(textsize/2)-2, 2*textsize, textsize), GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+            draw_dial_number(ctx, nums[i], font, inner, textsize);
           } else {
-            graphics_draw_text(ctx, romans[i], font, GRect(inner.x-textsize, inner.y-(textsize/2)-2, 2*textsize, textsize), GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+            draw_dial_number(ctx, romans[i], font, inner, textsize);
           }  
  	      }
         break;
@@ -2892,9 +2945,9 @@ static void dot_update_proc(Layer *layer, GContext *ctx) {
         inner = mark_point(center, bounds, angle, settings.numberpos, settings.numberrim);
 	        // Draw number
           if( settings.numberset == 0 ) {
-            graphics_draw_text(ctx, nums[i], font, GRect(inner.x-textsize, inner.y-(textsize/2)-2, 2*textsize, textsize), GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+            draw_dial_number(ctx, nums[i], font, inner, textsize);
           } else {
-            graphics_draw_text(ctx, romans[i], font, GRect(inner.x-textsize, inner.y-(textsize/2)-2, 2*textsize, textsize), GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+            draw_dial_number(ctx, romans[i], font, inner, textsize);
           }  
  	      }
         break;
@@ -2915,9 +2968,9 @@ static void dot_update_proc(Layer *layer, GContext *ctx) {
         inner = mark_point(center, bounds, angle, settings.numberpos, settings.numberrim);
 	        // Draw number
           if( settings.numberset == 0 ) {
-            graphics_draw_text(ctx, nums[i], font, GRect(inner.x-textsize, inner.y-(textsize/2)-2, 2*textsize, textsize), GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+            draw_dial_number(ctx, nums[i], font, inner, textsize);
           } else {
-            graphics_draw_text(ctx, romans[i], font, GRect(inner.x-textsize, inner.y-(textsize/2)-2, 2*textsize, textsize), GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+            draw_dial_number(ctx, romans[i], font, inner, textsize);
           }  
  	      }
         break;
@@ -2938,9 +2991,9 @@ static void dot_update_proc(Layer *layer, GContext *ctx) {
         inner = mark_point(center, bounds, angle, settings.numberpos, settings.numberrim);
 	        // Draw number
           if( settings.numberset == 0 ) {
-            graphics_draw_text(ctx, nums[i], font, GRect(inner.x-textsize, inner.y-(textsize/2)-2, 2*textsize, textsize), GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+            draw_dial_number(ctx, nums[i], font, inner, textsize);
           } else {
-            graphics_draw_text(ctx, romans[i], font, GRect(inner.x-textsize, inner.y-(textsize/2)-2, 2*textsize, textsize), GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+            draw_dial_number(ctx, romans[i], font, inner, textsize);
           }  
  	      }
         break;
@@ -2961,9 +3014,9 @@ static void dot_update_proc(Layer *layer, GContext *ctx) {
         inner = mark_point(center, bounds, angle, settings.numberpos, settings.numberrim);
 	        // Draw number
           if( settings.numberset == 0 ) {
-            graphics_draw_text(ctx, nums[i], font, GRect(inner.x-textsize, inner.y-(textsize/2)-2, 2*textsize, textsize), GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+            draw_dial_number(ctx, nums[i], font, inner, textsize);
           } else {
-            graphics_draw_text(ctx, romans[i], font, GRect(inner.x-textsize, inner.y-(textsize/2)-2, 2*textsize, textsize), GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+            draw_dial_number(ctx, romans[i], font, inner, textsize);
           }  
  	      }
         break;
@@ -2984,9 +3037,9 @@ static void dot_update_proc(Layer *layer, GContext *ctx) {
         inner = mark_point(center, bounds, angle, settings.numberpos, settings.numberrim);
 	        // Draw number
           if( settings.numberset == 0 ) {
-            graphics_draw_text(ctx, nums[i], font, GRect(inner.x-textsize, inner.y-(textsize/2)-2, 2*textsize, textsize), GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+            draw_dial_number(ctx, nums[i], font, inner, textsize);
           } else {
-            graphics_draw_text(ctx, romans[i], font, GRect(inner.x-textsize, inner.y-(textsize/2)-2, 2*textsize, textsize), GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+            draw_dial_number(ctx, romans[i], font, inner, textsize);
           }  
  	      }
         break;
@@ -3007,9 +3060,9 @@ static void dot_update_proc(Layer *layer, GContext *ctx) {
         inner = mark_point(center, bounds, angle, settings.numberpos, settings.numberrim);
 	        // Draw number
           if( settings.numberset == 0 ) {
-            graphics_draw_text(ctx, nums[i], font, GRect(inner.x-textsize, inner.y-(textsize/2)-2, 2*textsize, textsize), GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+            draw_dial_number(ctx, nums[i], font, inner, textsize);
           } else {
-            graphics_draw_text(ctx, romans[i], font, GRect(inner.x-textsize, inner.y-(textsize/2)-2, 2*textsize, textsize), GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+            draw_dial_number(ctx, romans[i], font, inner, textsize);
           }  
  	      }
         break;
@@ -3193,6 +3246,7 @@ static void deinit() {
   gpath_destroy(medium_sign);
   gpath_destroy(huge_sign);
   gbitmap_destroy(weather_icons);
+  if( number_font ) fonts_unload_custom_font(number_font);
 
   window_destroy(s_window);
 }

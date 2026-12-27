@@ -1682,15 +1682,6 @@ static void hands_update_proc(Layer *layer, GContext *ctx) {
       graphics_context_set_stroke_color(ctx, settings.btoffcolor );   
       gpath_move_to(sign, inner);
       gpath_draw_outline(ctx, sign);
-      if( settings.btvibe == 1 ) {
-        static const uint32_t segments[] = 
-        { 200, 200, 100, 100, 100, 100, 100, 100, 200 };
-         VibePattern pat = {
-            .durations = segments,
-            .num_segments = ARRAY_LENGTH(segments),
-          };
-        vibes_enqueue_custom_pattern(pat);
-      }    
     }
   }
 
@@ -2889,6 +2880,20 @@ static void battery_changed(BatteryChargeState state) {
   }
 }
 
+// Redraws the Bluetooth display and vibrates, once, when the phone disconnects.
+// This must not happen while drawing: the face is redrawn every minute or
+// second, so the watch would keep vibrating until the phone is back.
+static void connection_changed(bool connected) {
+  if( !connected && settings.bluetooth == 1 && settings.btvibe == 1 ) {
+    static const uint32_t segments[] = { 200, 200, 100, 100, 100, 100, 100, 100, 200 };
+    vibes_enqueue_custom_pattern((VibePattern) {
+      .durations = segments,
+      .num_segments = ARRAY_LENGTH(segments),
+    });
+  }
+  layer_mark_dirty(window_get_root_layer(s_window));
+}
+
 static void window_load(Window *window) {
 
   load_settings();
@@ -2911,6 +2916,9 @@ static void window_load(Window *window) {
 	});
   
   battery_state_service_subscribe(battery_changed);
+  connection_service_subscribe((ConnectionHandlers) {
+    .pebble_app_connection_handler = connection_changed,
+  });
 
   if( settings.showsecond == 1 ) {
     tick_timer_service_subscribe(SECOND_UNIT, handle_time_tick );
@@ -2964,6 +2972,7 @@ static void deinit() {
   save_settings();
   app_focus_service_unsubscribe();
   battery_state_service_unsubscribe();
+  connection_service_unsubscribe();
   tick_timer_service_unsubscribe();
   gpath_destroy(small_sign);
   gpath_destroy(medium_sign);

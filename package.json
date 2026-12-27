@@ -165,7 +165,8 @@
             "weathercond",
             "weatherhi",
             "weatherlo",
-            "requestweather"
+            "requestweather",
+            "battstyle"
         ],
         "projectType": "native",
         "resources": {

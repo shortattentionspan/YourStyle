@@ -166,6 +166,8 @@ typedef struct ExtraSettings {
   GColor weathericoncolor;
   GColor weatherhicolor;
   GColor weatherlocolor;
+  uint8_t reserved;   // was struct padding in already-saved data, so not usable
+  uint8_t battstyle;  // 0 percentage, 1 filling symbol, 2 percentage in a battery
 } ExtraSettings;
 
 static ExtraSettings extra;
@@ -477,6 +479,7 @@ static void in_received_handler(DictionaryIterator *iter, void *context) {
   extra.weatherpositionrim = read_int(iter, MESSAGE_KEY_weatherpositionrim, extra.weatherpositionrim);
   extra.weathericoncolor   = read_color(iter, MESSAGE_KEY_weathericoncolor, extra.weathericoncolor);
   extra.weatherhicolor     = read_color(iter, MESSAGE_KEY_weatherhicolor, extra.weatherhicolor);
+  extra.battstyle          = read_int(iter, MESSAGE_KEY_battstyle, extra.battstyle);
   extra.weatherlocolor     = read_color(iter, MESSAGE_KEY_weatherlocolor, extra.weatherlocolor);
   tint_weather_icons();
  
@@ -1305,6 +1308,73 @@ static int dial_deg(int deg) {
   return (settings.reversedial == 1) ? (360 - deg) % 360 : deg;
 }
 
+// Draws an empty battery centered on pos and returns its body. The background
+// color fills it and shows as a thin edge around it, which keeps the battery
+// visible on a dial of the same color.
+static GRect draw_battery_shell(GContext *ctx, GPoint pos, int w, int h, int line,
+                                GColor outline, GColor back) {
+  const int tip_w = line + 1, tip_h = (h / 2) | 1;   // odd like h, so it is centered
+  const GRect body = GRect(pos.x - (w + tip_w) / 2, pos.y - h / 2, w, h);
+  const GRect tip  = GRect(body.origin.x + w, pos.y - tip_h / 2, tip_w, tip_h);
+
+  graphics_context_set_fill_color(ctx, back);
+  graphics_fill_rect(ctx, grect_inset(body, GEdgeInsets(-1)), 2, GCornersAll);
+  graphics_fill_rect(ctx, grect_inset(tip, GEdgeInsets(-1)), 0, GCornerNone);
+  graphics_context_set_fill_color(ctx, outline);
+  graphics_fill_rect(ctx, body, 2, GCornersAll);
+  graphics_fill_rect(ctx, tip, 0, GCornerNone);
+  graphics_context_set_fill_color(ctx, back);
+  graphics_fill_rect(ctx, grect_inset(body, GEdgeInsets(line)), 0, GCornerNone);
+  return body;
+}
+
+// Battery that is filled from the left to the current level
+static void draw_battery_symbol(GContext *ctx, GPoint pos, int size, int percent,
+                                bool charging, GColor color, GColor back) {
+  static const struct { uint8_t w, h, line; } SIZES[] = { { 24, 13, 1 }, { 30, 15, 2 }, { 38, 19, 2 } };
+  const int h = SIZES[size].h, line = SIZES[size].line;
+  const GRect body = draw_battery_shell(ctx, pos, SIZES[size].w, h, line, color, back);
+
+  GRect level = grect_inset(body, GEdgeInsets(line + 1));
+  level.size.w = (level.size.w * percent + 99) / 100;   // never empty above 0 %
+  graphics_context_set_fill_color(ctx, color);
+  graphics_fill_rect(ctx, level, 0, GCornerNone);
+
+  if( charging ) {
+    const int bw = h / 3, bh = h / 2 + 1;
+    const int cx = body.origin.x + body.size.w / 2, cy = pos.y;
+    GPoint points[] = {
+      { cx + 1, cy - bh }, { cx - bw, cy + 1 }, { cx - 1, cy + 1 },
+      { cx - 1, cy + bh }, { cx + bw, cy - 1 }, { cx + 1, cy - 1 },
+    };
+    GPath bolt = { .num_points = ARRAY_LENGTH(points), .points = points };
+    graphics_context_set_stroke_color(ctx, back);
+    graphics_context_set_stroke_width(ctx, 3);
+    gpath_draw_outline(ctx, &bolt);
+    gpath_draw_filled(ctx, &bolt);
+  }
+}
+
+// Percentage written inside an empty battery
+static void draw_battery_text(GContext *ctx, GPoint pos, int size, int percent,
+                              bool charging, GColor color, GColor outline, GColor back) {
+  static const struct { uint8_t w, h, line, text_y; int8_t text_x; } SIZES[] = {
+    { 28, 15, 1, 6, 1 }, { 38, 19, 2, 9, 0 }, { 48, 23, 2, 12, 0 },
+  };
+  GFont font = fonts_get_system_font(size == 0 ? FONT_KEY_GOTHIC_09 : size == 1 ? FONT_KEY_GOTHIC_14_BOLD : FONT_KEY_GOTHIC_18_BOLD);
+  const GRect body = draw_battery_shell(ctx, pos, SIZES[size].w, SIZES[size].h, SIZES[size].line, outline, back);
+
+  char buf[8];
+  if( charging ) {
+    strcpy(buf, "CHG");
+  } else {
+    snprintf(buf, sizeof(buf), "%u%%", (uint8_t)percent);
+  }
+  graphics_context_set_text_color(ctx, color);
+  graphics_draw_text(ctx, buf, font, GRect(body.origin.x + SIZES[size].text_x, pos.y - SIZES[size].text_y, body.size.w, 26),
+                     GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+}
+
 static void hands_update_proc(Layer *layer, GContext *ctx) {
 
   time_t now = time(NULL);
@@ -1538,8 +1608,27 @@ static void hands_update_proc(Layer *layer, GContext *ctx) {
     }
   }
 
-  // battery display
-  if( settings.battery == 1 ) {
+  // battery display in the shape of a battery
+  if( settings.battery == 1 && extra.battstyle != 0 ) {
+    BatteryChargeState state = battery_state_service_peek();
+    bool low = state.charge_percent <= settings.battwarnlevel;
+    GColor color = low ? settings.battwarncolor : settings.battcolor;
+    GColor rim   = low ? settings.battwarnbordercolor : settings.battbordercolor;
+    GColor back  = low ? settings.battwarnbackcolor : settings.battbackcolor;
+    int size = (settings.battsize >= 0 && settings.battsize <= 2) ? settings.battsize : 1;
+    angle = DEG_TO_TRIGANGLE(settings.battposdegree);
+    inner_pos = bounds.size.w*settings.battpositionrim/200;
+    inner.y = (int16_t)(-cos_lookup(angle) * (int32_t)inner_pos / TRIG_MAX_RATIO) + center.y;
+    inner.x = (int16_t)(sin_lookup(angle) * (int32_t)inner_pos / TRIG_MAX_RATIO) + center.x;
+    if( extra.battstyle == 1 ) {
+      draw_battery_symbol(ctx, inner, size, state.charge_percent, state.is_charging, color, back);
+    } else {
+      draw_battery_text(ctx, inner, size, state.charge_percent, state.is_charging, color, rim, back);
+    }
+  }
+
+  // battery display as a number
+  if( settings.battery == 1 && extra.battstyle == 0 ) {
     BatteryChargeState battstate = battery_state_service_peek();
     
     int battpercent = battstate.charge_percent;
@@ -2698,6 +2787,13 @@ static void app_focus_changed(bool focused) {
   }
 }
 
+// Shows a plugged-in charger right away instead of at the next minute
+static void battery_changed(BatteryChargeState state) {
+  if( settings.battery == 1 ) {
+    layer_mark_dirty(window_get_root_layer(s_window));
+  }
+}
+
 static void window_load(Window *window) {
 
   load_settings();
@@ -2719,6 +2815,8 @@ static void window_load(Window *window) {
 	  .will_focus = app_focus_changing
 	});
   
+  battery_state_service_subscribe(battery_changed);
+
   if( settings.showsecond == 1 ) {
     tick_timer_service_subscribe(SECOND_UNIT, handle_time_tick );
   }
@@ -2770,6 +2868,7 @@ static void init() {
 static void deinit() {
   save_settings();
   app_focus_service_unsubscribe();
+  battery_state_service_unsubscribe();
   tick_timer_service_unsubscribe();
   gpath_destroy(small_sign);
   gpath_destroy(medium_sign);

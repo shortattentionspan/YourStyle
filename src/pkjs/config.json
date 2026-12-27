@@ -1239,6 +1239,28 @@
         "group": "battery"
       },
       {
+        "type": "radiogroup",
+        "messageKey": "battstyle",
+        "label": "Style",
+        "defaultValue": "0",
+        "options": [
+          {
+            "label": "Percentage",
+            "value": "0"
+          },
+          {
+            "label": "Battery that fills up",
+            "value": "1"
+          },
+          {
+            "label": "Percentage in a battery",
+            "value": "2"
+          }
+        ],
+        "description": "The shape setting below only applies to the plain percentage. The battery that fills up is drawn in the text and background colors, and shows a bolt while charging.",
+        "group": "battery"
+      },
+      {
         "type": "slider",
         "messageKey": "battwarnlevel",
         "defaultValue": 30,

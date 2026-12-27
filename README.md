@@ -38,7 +38,9 @@ Each can be placed, coloured and switched on separately:
 - **Date**: day of the month, optionally with the weekday in English or German
 - **Steps**: count with an optional bar towards a daily goal, or a sub-dial
 - **Moon phase**: optionally with an outer ring
-- **Battery** and **Bluetooth**
+- **Battery**: percentage, percentage inside a battery, or a battery that
+  fills up with the level
+- **Bluetooth**
 
 The weather, weekday, goal bar and moon ring come from
 [Your Style Light](https://github.com/ProggroP/YourStyleLight), also by Axel Kark.

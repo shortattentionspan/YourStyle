@@ -211,7 +211,8 @@ module.exports = function (minified) {
     ['weatherhicolor', 'c', 6, 0],
     ['weatherlocolor', 'c', 6, 0],
     ['weathersymbol', 'r', 4, 0],
-    ['weatherunit', 'r', 4, 0]
+    ['weatherunit', 'r', 4, 0],
+    ['battstyle', 'r', 4, 0]
   ];
 
   // Crockford base32: no I, L, O or U, so nothing looks like anything else.

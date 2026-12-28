@@ -238,6 +238,12 @@
                     "type": "font"
                 },
                 {
+                    "characterRegex": "[0-9IVX]",
+                    "file": "fonts/Barlow-Medium.ttf",
+                    "name": "FONT_BARLOW_42",
+                    "type": "font"
+                },
+                {
                     "characterRegex": "[0-9IVXCHG:°%-]",
                     "file": "fonts/BebasNeue-Regular.ttf",
                     "name": "FONT_BEBAS_14",
@@ -271,6 +277,12 @@
                     "characterRegex": "[0-9IVXCHG:°%-]",
                     "file": "fonts/BebasNeue-Regular.ttf",
                     "name": "FONT_BEBAS_30",
+                    "type": "font"
+                },
+                {
+                    "characterRegex": "[0-9IVX]",
+                    "file": "fonts/BebasNeue-Regular.ttf",
+                    "name": "FONT_BEBAS_42",
                     "type": "font"
                 },
                 {
@@ -313,6 +325,12 @@
                     "type": "font"
                 },
                 {
+                    "characterRegex": "[0-9IVX]",
+                    "file": "fonts/Rajdhani-SemiBold.ttf",
+                    "name": "FONT_RAJDHANI_42",
+                    "type": "font"
+                },
+                {
                     "characterRegex": "[0-9IVXCHG:°%-]",
                     "file": "fonts/Righteous-Regular.ttf",
                     "name": "FONT_RIGHTEOUS_14",
@@ -351,6 +369,12 @@
                     "type": "font"
                 },
                 {
+                    "characterRegex": "[0-9IVX]",
+                    "file": "fonts/Righteous-Regular.ttf",
+                    "name": "FONT_RIGHTEOUS_42",
+                    "type": "font"
+                },
+                {
                     "characterRegex": "[0-9IVXCHG:°%-]",
                     "file": "fonts/Audiowide-Regular.ttf",
                     "name": "FONT_AUDIOWIDE_14",
@@ -386,6 +410,12 @@
                     "characterRegex": "[0-9IVXCHG:°%-]",
                     "file": "fonts/Audiowide-Regular.ttf",
                     "name": "FONT_AUDIOWIDE_30",
+                    "type": "font"
+                },
+                {
+                    "characterRegex": "[0-9IVX]",
+                    "file": "fonts/Audiowide-Regular.ttf",
+                    "name": "FONT_AUDIOWIDE_42",
                     "type": "font"
                 }
             ]

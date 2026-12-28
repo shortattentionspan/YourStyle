@@ -1374,21 +1374,21 @@ static int dial_deg(int deg) {
 
 // Fonts for numbers besides the ones built into the watch, by the numbertype
 // and othernumbertype settings (from 1) and size
-#define NUMBER_SIZES 6   // 14, 18, 21, 24, 28 and 30 pt.
+#define NUMBER_SIZES 7   // 14, 18, 21, 24, 28, 30 and, for the hours only, 42 pt.
 static const uint32_t NUMBER_FONTS[][NUMBER_SIZES] = {
-  { RESOURCE_ID_FONT_BARLOW_14, RESOURCE_ID_FONT_BARLOW_18, RESOURCE_ID_FONT_BARLOW_21, RESOURCE_ID_FONT_BARLOW_24, RESOURCE_ID_FONT_BARLOW_28, RESOURCE_ID_FONT_BARLOW_30 },
-  { RESOURCE_ID_FONT_BEBAS_14, RESOURCE_ID_FONT_BEBAS_18, RESOURCE_ID_FONT_BEBAS_21, RESOURCE_ID_FONT_BEBAS_24, RESOURCE_ID_FONT_BEBAS_28, RESOURCE_ID_FONT_BEBAS_30 },
-  { RESOURCE_ID_FONT_RAJDHANI_14, RESOURCE_ID_FONT_RAJDHANI_18, RESOURCE_ID_FONT_RAJDHANI_21, RESOURCE_ID_FONT_RAJDHANI_24, RESOURCE_ID_FONT_RAJDHANI_28, RESOURCE_ID_FONT_RAJDHANI_30 },
-  { RESOURCE_ID_FONT_RIGHTEOUS_14, RESOURCE_ID_FONT_RIGHTEOUS_18, RESOURCE_ID_FONT_RIGHTEOUS_21, RESOURCE_ID_FONT_RIGHTEOUS_24, RESOURCE_ID_FONT_RIGHTEOUS_28, RESOURCE_ID_FONT_RIGHTEOUS_30 },
-  { RESOURCE_ID_FONT_AUDIOWIDE_14, RESOURCE_ID_FONT_AUDIOWIDE_18, RESOURCE_ID_FONT_AUDIOWIDE_21, RESOURCE_ID_FONT_AUDIOWIDE_24, RESOURCE_ID_FONT_AUDIOWIDE_28, RESOURCE_ID_FONT_AUDIOWIDE_30 }
+  { RESOURCE_ID_FONT_BARLOW_14, RESOURCE_ID_FONT_BARLOW_18, RESOURCE_ID_FONT_BARLOW_21, RESOURCE_ID_FONT_BARLOW_24, RESOURCE_ID_FONT_BARLOW_28, RESOURCE_ID_FONT_BARLOW_30, RESOURCE_ID_FONT_BARLOW_42 },
+  { RESOURCE_ID_FONT_BEBAS_14, RESOURCE_ID_FONT_BEBAS_18, RESOURCE_ID_FONT_BEBAS_21, RESOURCE_ID_FONT_BEBAS_24, RESOURCE_ID_FONT_BEBAS_28, RESOURCE_ID_FONT_BEBAS_30, RESOURCE_ID_FONT_BEBAS_42 },
+  { RESOURCE_ID_FONT_RAJDHANI_14, RESOURCE_ID_FONT_RAJDHANI_18, RESOURCE_ID_FONT_RAJDHANI_21, RESOURCE_ID_FONT_RAJDHANI_24, RESOURCE_ID_FONT_RAJDHANI_28, RESOURCE_ID_FONT_RAJDHANI_30, RESOURCE_ID_FONT_RAJDHANI_42 },
+  { RESOURCE_ID_FONT_RIGHTEOUS_14, RESOURCE_ID_FONT_RIGHTEOUS_18, RESOURCE_ID_FONT_RIGHTEOUS_21, RESOURCE_ID_FONT_RIGHTEOUS_24, RESOURCE_ID_FONT_RIGHTEOUS_28, RESOURCE_ID_FONT_RIGHTEOUS_30, RESOURCE_ID_FONT_RIGHTEOUS_42 },
+  { RESOURCE_ID_FONT_AUDIOWIDE_14, RESOURCE_ID_FONT_AUDIOWIDE_18, RESOURCE_ID_FONT_AUDIOWIDE_21, RESOURCE_ID_FONT_AUDIOWIDE_24, RESOURCE_ID_FONT_AUDIOWIDE_28, RESOURCE_ID_FONT_AUDIOWIDE_30, RESOURCE_ID_FONT_AUDIOWIDE_42 }
 };
 // Distance of the middle of the digits from the top of the text box
 static const uint8_t NUMBER_MIDDLES[][NUMBER_SIZES] = {
-  { 8, 12, 13, 15, 18, 19 },
-  { 9, 11, 13, 15, 18, 19 },
-  { 9, 12, 14, 16, 19, 20 },
-  { 8, 11, 13, 15, 18, 19 },
-  { 9, 11, 13, 15, 18, 19 }
+  { 8, 12, 13, 15, 18, 19, 27 },
+  { 9, 11, 13, 15, 18, 19, 27 },
+  { 9, 12, 14, 16, 19, 20, 28 },
+  { 8, 11, 13, 15, 18, 19, 27 },
+  { 9, 11, 13, 15, 18, 19, 27 }
 };
 
 // Fonts loaded so far; only those in use ever are
@@ -1420,14 +1420,14 @@ static int text_width(const char *text, GFont font) {
 // Draws an hour number centered on pos. font and textsize are for the built-in
 // fonts.
 static void draw_dial_number(GContext *ctx, const char *text, GFont font, GPoint pos, int textsize) {
-  // from the numberfont setting: 9, 14, 14 bold, 18, 18 bold and so on
-  static const uint8_t SIZE_INDEX[] = { 0, 0, 0, 1, 1, 3, 3, 4, 4, 5 };
+  // from the numberfont setting: 9, 14, 14 bold, 18, 18 bold and so on up to 42 bold, 42 light
+  static const uint8_t SIZE_INDEX[] = { 0, 0, 0, 1, 1, 3, 3, 4, 4, 5, 6, 6 };
   GRect box = GRect(pos.x - textsize, pos.y - textsize / 2 - 2, 2 * textsize, textsize);
   if( is_number_type(extra.numbertype) ) {
     const bool known = settings.numberfont >= 0 && settings.numberfont < (int)ARRAY_LENGTH(SIZE_INDEX);
     const int size = known ? SIZE_INDEX[settings.numberfont] : 0;
     font = get_number_font(extra.numbertype, size);
-    box = GRect(pos.x - 60, pos.y - NUMBER_MIDDLES[extra.numbertype - 1][size], 120, 50);
+    box = GRect(pos.x - 60, pos.y - NUMBER_MIDDLES[extra.numbertype - 1][size], 120, 60);
   }
   graphics_draw_text(ctx, text, font, box, GTextOverflowModeFill, GTextAlignmentCenter, NULL);
 }
@@ -2865,6 +2865,16 @@ static __attribute__((noinline)) void draw_marks(GContext *ctx, GPoint center, G
       case 9:  { 
                   font = fonts_get_system_font(FONT_KEY_BITHAM_30_BLACK); 
                   textsize = 34;
+                  break; 
+               } 
+      case 10: { 
+                  font = fonts_get_system_font(FONT_KEY_BITHAM_42_BOLD); 
+                  textsize = 50;
+                  break; 
+               } 
+      case 11: { 
+                  font = fonts_get_system_font(FONT_KEY_BITHAM_42_LIGHT); 
+                  textsize = 50;
                   break; 
                } 
       default: { 

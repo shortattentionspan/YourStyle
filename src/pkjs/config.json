@@ -759,6 +759,14 @@
           {
             "label": "30 pt. black",
             "value": "9"
+          },
+          {
+            "label": "42 pt. light",
+            "value": "11"
+          },
+          {
+            "label": "42 pt. bold",
+            "value": "10"
           }
         ],
         "group": "numbers"

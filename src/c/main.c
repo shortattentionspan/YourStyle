@@ -1493,10 +1493,14 @@ static void draw_number(GContext *ctx, const char *text, GFont font, NumberPt pt
   draw_number_sized(ctx, text, font, pt, box, GTextAlignmentCenter, fit_number_font(pt, widest, max_w));
 }
 
-// Draws the window of a complication that is not round: shape 1 is square and
-// 2 has rounded corners.
-static void draw_square(GContext *ctx, GRect square, int shape) {
-  if( shape == 2 ) {
+// Draws the window of a complication with a thin border: shape 0 is round, 1 is
+// square and 2 has rounded corners.
+static void draw_window(GContext *ctx, GPoint pos, int radius, GRect square, int shape) {
+  graphics_context_set_stroke_width(ctx, 1);
+  if( shape == 0 ) {
+    graphics_fill_circle(ctx, pos, radius);
+    graphics_draw_circle(ctx, pos, radius);
+  } else if( shape == 2 ) {
     graphics_fill_rect(ctx, square, 5, GCornersAll);
     graphics_draw_round_rect(ctx, square, 5);
   } else {
@@ -1530,7 +1534,7 @@ static GRect draw_battery_shell(GContext *ctx, GPoint pos, int w, int h, int lin
 
 static void draw_battery_symbol(GContext *ctx, GPoint pos, int size, int percent,
                                 bool charging, GColor color, GColor back) {
-  static const struct { uint8_t h, line, bar, gap; } SIZES[] = { { 13, 1, 3, 1 }, { 15, 2, 4, 1 }, { 19, 2, 5, 2 } };
+  static const struct { uint8_t h, line, bar, gap; } SIZES[] = { { 13, 1, 3, 1 }, { 15, 1, 4, 1 }, { 19, 1, 5, 2 } };
   const int h = SIZES[size].h, bar = SIZES[size].bar, gap = SIZES[size].gap;
   const int inset = SIZES[size].line + 1;
   const int w = 2 * inset + BATTERY_BARS * bar + (BATTERY_BARS - 1) * gap;
@@ -1561,7 +1565,7 @@ static void draw_battery_symbol(GContext *ctx, GPoint pos, int size, int percent
 static void draw_battery_text(GContext *ctx, GPoint pos, int size, int percent,
                               bool charging, GColor color, GColor outline, GColor back) {
   static const struct { uint8_t w, h, line, text_y; int8_t text_x; } SIZES[] = {
-    { 28, 15, 1, 6, 1 }, { 38, 19, 2, 9, 0 }, { 48, 23, 2, 12, 0 },
+    { 28, 15, 1, 6, 1 }, { 38, 19, 1, 9, 0 }, { 48, 23, 1, 12, 0 },
   };
   GFont font = fonts_get_system_font(size == 0 ? FONT_KEY_GOTHIC_09 : size == 1 ? FONT_KEY_GOTHIC_14_BOLD : FONT_KEY_GOTHIC_18_BOLD);
   const GRect body = draw_battery_shell(ctx, pos, SIZES[size].w, SIZES[size].h, SIZES[size].line, outline, back);
@@ -1583,7 +1587,7 @@ static void draw_battery_text(GContext *ctx, GPoint pos, int size, int percent,
 static void draw_notifications(GContext *ctx, GPoint pos, int size, int count, bool bell) {
   // right half of the bell on a 32x32 grid, from the top to the lower corner
   static const GPoint OUTLINE[] = { { 3, -14 }, { 7, -12 }, { 10, -9 }, { 11, -4 }, { 11, 5 }, { 15, 10 } };
-  static const struct { uint8_t scale, line, text_y; } SIZES[] = { { 24, 1, 8 }, { 30, 2, 11 }, { 38, 2, 15 } };
+  static const struct { uint8_t scale, line, text_y; } SIZES[] = { { 24, 1, 8 }, { 30, 1, 11 }, { 38, 1, 15 } };
   const int n = ARRAY_LENGTH(OUTLINE), scale = SIZES[size].scale, line = SIZES[size].line;
 
   if( bell ) {
@@ -1657,7 +1661,7 @@ static void draw_alarm_bell(GContext *ctx, GPoint center, int degree, int base, 
 // Draws the time of the next alarm inside an alarm clock centered on pos.
 static void draw_alarm(GContext *ctx, GPoint pos, int size, time_t alarm) {
   static const struct { uint8_t radius, line, bell_w, bell_h, foot, text_y; } SIZES[] = {
-    { 17, 1, 7, 3, 5, 9 }, { 20, 2, 8, 4, 6, 9 }, { 25, 2, 10, 5, 7, 12 },
+    { 17, 1, 7, 3, 5, 9 }, { 20, 1, 8, 4, 6, 9 }, { 25, 1, 10, 5, 7, 12 },
     { 13, 1, 5, 3, 4, 9 } };   // extra small, added last
   const int radius = SIZES[size].radius, line = SIZES[size].line;
 
@@ -1699,8 +1703,8 @@ static void draw_alarm(GContext *ctx, GPoint pos, int size, time_t alarm) {
 // The medium sign has lines of 2 pixels. The watch only draws odd widths, so
 // that is two lines of 1 pixel next to each other.
 static void draw_bluetooth_sign(GContext *ctx, GPoint pos) {
+  graphics_context_set_stroke_width(ctx, settings.btsize == 2 ? 3 : 1);
   if( settings.btsize == 1 ) {
-    graphics_context_set_stroke_width(ctx, 1);
     gpath_move_to(sign, GPoint(pos.x + 1, pos.y));
     gpath_draw_outline(ctx, sign);
   }
@@ -1762,7 +1766,6 @@ static void hands_update_proc(Layer *layer, GContext *ctx) {
     // setup of size params 
     switch( settings.datesize ) {
       case 0: {
-        graphics_context_set_stroke_width(ctx, 1);
         font = fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD);
         radius = 10;
         square = GRect( inner.x-9, inner.y-9, 18, 18);
@@ -1770,7 +1773,6 @@ static void hands_update_proc(Layer *layer, GContext *ctx) {
         break;
       }
       case 1: {
-        graphics_context_set_stroke_width(ctx, 3);
         font = fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD);
         radius = 14;
         square = GRect( inner.x-13, inner.y-13, 26, 26);
@@ -1778,7 +1780,6 @@ static void hands_update_proc(Layer *layer, GContext *ctx) {
         break;
       }
       case 2: {
-        graphics_context_set_stroke_width(ctx, 3);
         font = fonts_get_system_font(FONT_KEY_GOTHIC_28_BOLD);
         radius = 18;
         square = GRect( inner.x-15, inner.y-15, 30, 30);
@@ -1786,7 +1787,6 @@ static void hands_update_proc(Layer *layer, GContext *ctx) {
         break;
       }
       default: {
-        graphics_context_set_stroke_width(ctx, 3);
         font = fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD);
         radius = 14;
         square = GRect( inner.x-13, inner.y-13, 26, 26);
@@ -1816,16 +1816,7 @@ static void hands_update_proc(Layer *layer, GContext *ctx) {
     graphics_context_set_fill_color(ctx, settings.datebackcolor );
     graphics_context_set_stroke_color(ctx, settings.datebordercolor );
 
-    // depending on style (round, square)
-    // round date display
-    if( settings.dateshape == 0 ) {
-      graphics_fill_circle( ctx, inner, radius );
-      graphics_draw_circle( ctx, inner, radius );
-    }
-    // square date display, optionally rounded
-    else {
-      draw_square(ctx, square, settings.dateshape);
-    }
+    draw_window(ctx, inner, radius, square, settings.dateshape);
     
     // draw date number  
     draw_number(ctx, buf, font, settings.datesize == 0 ? PT_18 : settings.datesize == 2 ? PT_28 : PT_24, text,
@@ -1859,28 +1850,24 @@ static void hands_update_proc(Layer *layer, GContext *ctx) {
     // setup of size params 
     switch( settings.btsize ) {
       case 0: {
-        graphics_context_set_stroke_width(ctx, 1);
         radius = 10;
         square = GRect( inner.x-10, inner.y-10, 20, 20);
         sign = small_sign;
         break;
       }
       case 1: {
-        graphics_context_set_stroke_width(ctx, 3);
         radius = 14;
         square = GRect( inner.x-14, inner.y-14, 28, 28);
         sign = medium_sign;
         break;
       }
       case 2: {
-        graphics_context_set_stroke_width(ctx, 3);
         radius = 18;
         square = GRect( inner.x-18, inner.y-18, 36, 36);
         sign = huge_sign;
         break;
       }
       default: {
-        graphics_context_set_stroke_width(ctx, 1);
         radius = 10;
         square = GRect( inner.x-10, inner.y-10, 20, 20);
         sign = small_sign;
@@ -1897,16 +1884,7 @@ static void hands_update_proc(Layer *layer, GContext *ctx) {
       graphics_context_set_stroke_color(ctx, settings.btoffbordercolor );
     }
     
-    // depending on style (round, square)
-    // round display
-    if( settings.btshape == 0 ) {
-      graphics_fill_circle( ctx, inner, radius );
-      graphics_draw_circle( ctx, inner, radius );
-    }
-    // square display, optionally rounded
-    else {
-      draw_square(ctx, square, settings.btshape);
-    }
+    draw_window(ctx, inner, radius, square, settings.btshape);
     
     // setup of colors for sign
     graphics_context_set_stroke_color(ctx, settings.btcolor );
@@ -1984,7 +1962,6 @@ static void hands_update_proc(Layer *layer, GContext *ctx) {
     // setup of size params 
     switch( settings.battsize ) {
       case 0: {
-        graphics_context_set_stroke_width(ctx, 1);
         radius = 13;
         font = fonts_get_system_font(FONT_KEY_GOTHIC_09);
         square = GRect( inner.x-13, inner.y-8, 26, 16);
@@ -1992,7 +1969,6 @@ static void hands_update_proc(Layer *layer, GContext *ctx) {
         break;
       }
       case 1: {
-        graphics_context_set_stroke_width(ctx, 3);
         radius = 17;
         font = fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD );
         square = GRect( inner.x-17, inner.y-12, 34, 24);
@@ -2000,7 +1976,6 @@ static void hands_update_proc(Layer *layer, GContext *ctx) {
         break;
       }
       case 2: {
-        graphics_context_set_stroke_width(ctx, 3);
         radius = 21;
         font = fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD);
         square = GRect( inner.x-21, inner.y-14, 42, 28);
@@ -2008,7 +1983,6 @@ static void hands_update_proc(Layer *layer, GContext *ctx) {
         break;
       }
       default: {
-        graphics_context_set_stroke_width(ctx, 3);
         radius = 17;
         font = fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD );
         square = GRect( inner.x-17, inner.y-12, 34, 24);
@@ -2026,16 +2000,7 @@ static void hands_update_proc(Layer *layer, GContext *ctx) {
       graphics_context_set_stroke_color(ctx, settings.battwarnbordercolor );
     }
     
-    // depending on style (round, square)
-    // round display
-    if( settings.battshape == 0 ) {
-      graphics_fill_circle( ctx, inner, radius );
-      graphics_draw_circle( ctx, inner, radius );
-    }
-    // square display, optionally rounded
-    else {
-      draw_square(ctx, square, settings.battshape);
-    }
+    draw_window(ctx, inner, radius, square, settings.battshape);
     
     // setup of colors for text
     if( battpercent > settings.battwarnlevel ) {
@@ -2351,16 +2316,10 @@ static void draw_steps_text(GContext *ctx, GPoint pos, int32_t steps) {
     value_rect.origin.y -= 5;   // make room for the goal bar
   }
 
-  graphics_context_set_stroke_width(ctx, 2);
   graphics_context_set_fill_color(ctx, settings.stepstextbackcolor);
   graphics_context_set_stroke_color(ctx, settings.stepstextbordercolor);
 
-  if (settings.stepsshape == 0) {
-    graphics_fill_circle(ctx, pos, (uint16_t)radius);
-    graphics_draw_circle(ctx, pos, (uint16_t)radius);
-  } else {
-    draw_square(ctx, square, settings.stepsshape);
-  }
+  draw_window(ctx, pos, radius, square, settings.stepsshape);
 
   graphics_context_set_text_color(ctx, settings.stepslabelcolor);
   graphics_draw_text(ctx, extra.language == LANGUAGE_GERMAN ? "SCHRITTE" : "STEPS", label_font, label_rect, GTextOverflowModeFill, GTextAlignmentCenter, NULL);

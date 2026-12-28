@@ -633,7 +633,7 @@
         "type": "radiogroup",
         "messageKey": "numbertype",
         "label": "Hour Numbers",
-        "description": "Their size is in the Hour Number Settings. Only the Pebble font comes in 9 pt., bold and light, and its 30 and 42 pt. sizes look different from the sample; the others are shown in 14 pt. and their own weight instead.",
+        "description": "Their size is in the Hour Number Settings. Pebble is the only one with every size and weight; at 30 and 42 pt. it changes to Bitham. Leco starts at 20 pt. Bitham only comes in 30 and 42 pt. The others start at 14 pt. A size that a font does not have is replaced by the nearest one.",
         "defaultValue": "0",
         "options": [
           {
@@ -659,6 +659,14 @@
           {
             "label": "Audiowide<br><img alt='' style='width: 175.5px; height: 25.5px; margin-top: 6px; image-rendering: pixelated;' src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHUAAAARAQMAAADZr3GzAAAABlBMVEUAAAD///+l2Z/dAAAAAXRSTlMAQObYZgAAALdJREFUeNotzqFOw1AchfHfvVvSuU4iFlaJRA7DJvZQU6ygeChEHwGJ7JIJZJcgKm76R3Tq5Jx8X3KUbUnRLcK+q16NyjZS9HWIoXpMQwbrtWTlZsjNZXVOn5FcjsaPPlPoJvpeOXZLoLnC9PSSWaKAqNnUkWLcR4pSKbLn2ThDKxPz0M6xOWG3W3Q2lUk2ggnSzfzPFeSfdu6HjMby65DV8R6nNDl3Vpo7P+gU67e7//2n9WsbD/+ZrENJJIfBtAAAAABJRU5ErkJggg=='>",
             "value": "5"
+          },
+          {
+            "label": "Leco<br><img alt='' style='width: 198.0px; height: 27.0px; margin-top: 6px; image-rendering: pixelated;' src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIQAAAASAQMAAACgteS6AAAABlBMVEUAAAD///+l2Z/dAAAAAXRSTlMAQObYZgAAAHlJREFUeNptjbENwzAMBI+Ei3RRmU4axchi9mSBNsgKUueSpQsjTJmY8uOrwx+Ji9uv79WUU3aJ5HgSCKVpouMCPdHhM1XFy9/EH4PFqojDAtnIwDJs6mgNZIa7NMCkGZhUv/x1imyoWTZxyIiDHnO0WglkesXLN09fvgksnRCzLSMAAAAASUVORK5CYII='>",
+            "value": "6"
+          },
+          {
+            "label": "Bitham<br><img alt='' style='width: 220.0px; height: 30.2px; margin-top: 6px; image-rendering: pixelated;' src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJkAAAAVAQMAAABv4N5aAAAABlBMVEUAAAD///+l2Z/dAAAAAXRSTlMAQObYZgAAAQVJREFUeNpNzzFq3EAAheFPswMRxCCV6aIjuDGks7DbHGLPkWI9uUGOsCcJWhKwb2ElF/BgXCgwq0mhJaR7/Lz3w9NNH5OHyi3drHvMtylk+z000+z6A4UUNKmHoDdGtKMoaCHKUmWNVUAEZhqqg2h9fe9r1f7WnO+xOwt9faH5wvOozIlUBAbCon9Om2VaBC7W/V4cNh5oivYKvd2EOQsElh1U/jWvli22/oN99mdMfpJg6EWGIzPfbxwHjK3I1Lh+Ab+Op26bN2c+D/Idn0YcIt2PWtSaupo9rLpTWekea1GrdzWrq+60HC6PUlVkVsLSXOC0Ws1SIZrSBp/e1DT69oQ8+wtb6GZ1+MvM3wAAAABJRU5ErkJggg=='>",
+            "value": "7"
           }
         ],
         "group": "numberfonts"
@@ -693,6 +701,10 @@
           {
             "label": "Audiowide<br><img alt='' style='width: 234.0px; height: 25.5px; margin-top: 6px; image-rendering: pixelated;' src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJwAAAARAQMAAAASWFcIAAAABlBMVEUAAAD///+l2Z/dAAAAAXRSTlMAQObYZgAAANFJREFUeNpVjjFOw0AURN//XhE3hECVzj4CZQoichEkjmAqGhT93CBHyFEWGq6RiIJ0uKDYYrWfwiGKpxo9zWiGx1RlSZPClBfPsJCIchUU5mL8q4oKtUDL6gxDq++3XvtqGVrgEAB8qySAX7/oRz2Z67szk3ulBuhma/ABZtPmRxLw5Bu3Jt2USSk7fWaGwdswDOCmFIAqkcAU9gA9D1VcfMcOOqaARLQnF5hHLnS69GrdGAYFlVGy8a8c+SwHQ7wf1fd8AMMTUOgxjr4GyAP8A3HERAQ4MsQaAAAAAElFTkSuQmCC'>",
             "value": "5"
+          },
+          {
+            "label": "Leco<br><img alt='' style='width: 220.0px; height: 26.1px; margin-top: 6px; image-rendering: pixelated;' src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJgAAAASAQMAAACdJ4XcAAAABlBMVEUAAAD///+l2Z/dAAAAAXRSTlMAQObYZgAAAHxJREFUeNqNkDEOgzAUQx2ClG4wMiFOgjhWx496sZSFa4SNkWw/UlUzICZQmz9Zlm09fVCp5msZ3GumB7YnC1zvp2flVGsRJQo7TAAwDkeuvlSbuz1QqWjtOzjO9G6j3rGYbL74iAdZKlOJVBtBdrfSSswSeitwn4wf/PF21eIrsq2iLPoAAAAASUVORK5CYII='>",
+            "value": "6"
           }
         ],
         "group": "numberfonts"

@@ -1388,13 +1388,27 @@ static const uint8_t NUMBER_MIDDLES[][NUMBER_SIZES] = {
   { 9, 11, 13, 15, 18, 19, 27 },
   { 9, 12, 14, 16, 19, 20, 28 },
   { 8, 11, 13, 15, 18, 19, 27 },
-  { 9, 11, 13, 15, 18, 19, 27 }
+  { 9, 11, 13, 15, 18, 19, 27 },
+  { 13, 13, 13, 17, 21, 23, 27 },   // Leco
+  { 19, 19, 19, 19, 19, 19, 27 }    // Bitham
 };
 
 // Fonts loaded so far; only those in use ever are
 static GFont number_fonts[ARRAY_LENGTH(NUMBER_FONTS)][NUMBER_SIZES];
 
+// Two more types follow the ones above. They are built into the watch, where
+// they only come in some sizes; the nearest one stands in for the others.
+#define NUMBER_TYPE_LECO   (ARRAY_LENGTH(NUMBER_FONTS) + 1)
+#define NUMBER_TYPE_BITHAM (ARRAY_LENGTH(NUMBER_FONTS) + 2)
+
 static GFont get_number_font(int type, int size) {
+  if( type == NUMBER_TYPE_LECO ) {
+    return fonts_get_system_font(size <= 2 ? FONT_KEY_LECO_20_BOLD_NUMBERS : size == 3 ? FONT_KEY_LECO_26_BOLD_NUMBERS_AM_PM :
+                                 size == 4 ? FONT_KEY_LECO_32_BOLD_NUMBERS : size == 5 ? FONT_KEY_LECO_36_BOLD_NUMBERS : FONT_KEY_LECO_42_NUMBERS);
+  }
+  if( type == NUMBER_TYPE_BITHAM ) {
+    return fonts_get_system_font(size < 6 ? FONT_KEY_BITHAM_30_BLACK : settings.numberfont == 11 ? FONT_KEY_BITHAM_42_LIGHT : FONT_KEY_BITHAM_42_BOLD);
+  }
   GFont *font = &number_fonts[type - 1][size];
   if( !*font ) *font = fonts_load_custom_font(resource_get_handle(NUMBER_FONTS[type - 1][size]));
   return *font;
@@ -1410,7 +1424,7 @@ static void unload_number_fonts() {
 }
 
 static bool is_number_type(int type) {
-  return type >= 1 && type <= (int)ARRAY_LENGTH(NUMBER_FONTS);
+  return type >= 1 && type <= (int)NUMBER_TYPE_BITHAM;
 }
 
 static int text_width(const char *text, GFont font) {
@@ -1423,7 +1437,12 @@ static void draw_dial_number(GContext *ctx, const char *text, GFont font, GPoint
   // from the numberfont setting: 9, 14, 14 bold, 18, 18 bold and so on up to 42 bold, 42 light
   static const uint8_t SIZE_INDEX[] = { 0, 0, 0, 1, 1, 3, 3, 4, 4, 5, 6, 6 };
   GRect box = GRect(pos.x - textsize, pos.y - textsize / 2 - 2, 2 * textsize, textsize);
-  if( is_number_type(extra.numbertype) ) {
+  bool other_font = is_number_type(extra.numbertype);
+#if !defined(PBL_PLATFORM_EMERY) && !defined(PBL_PLATFORM_GABBRO) && !defined(PBL_PLATFORM_FLINT)
+  // Leco has no letters for Roman numerals on the older watches
+  if( extra.numbertype == NUMBER_TYPE_LECO && text[0] > '9' ) other_font = false;
+#endif
+  if( other_font ) {
     const bool known = settings.numberfont >= 0 && settings.numberfont < (int)ARRAY_LENGTH(SIZE_INDEX);
     const int size = known ? SIZE_INDEX[settings.numberfont] : 0;
     font = get_number_font(extra.numbertype, size);
@@ -1439,8 +1458,13 @@ typedef enum { PT_9, PT_14, PT_18, PT_24, PT_28 } NumberPt;
 // which the widest text to expect fits into max_w. -1: use the built-in font.
 static int fit_number_font(NumberPt pt, const char *widest, int max_w) {
   static const int8_t LARGEST[] = { 0, 0, 1, 3, 4 };
-  if( !is_number_type(extra.othernumbertype) ) return -1;
-  for( int size = LARGEST[pt]; size >= 0; size-- ) {
+  if( !is_number_type(extra.othernumbertype) || extra.othernumbertype == NUMBER_TYPE_BITHAM ) return -1;
+  int size = LARGEST[pt];
+  if( extra.othernumbertype == NUMBER_TYPE_LECO ) {   // tall for its size
+    if( pt < PT_18 || strchr(widest, '%') ) return -1;   // no % on the older watches
+    if( size > 3 ) size = 3;
+  }
+  for( ; size >= 0; size-- ) {
     // the last digit's gap to a next one does not count
     if( text_width(widest, get_number_font(extra.othernumbertype, size)) - 2 <= max_w ) return size;
   }

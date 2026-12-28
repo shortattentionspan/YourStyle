@@ -1646,7 +1646,7 @@ static void draw_alarm_bell(GContext *ctx, GPoint center, int degree, int base, 
 static void draw_alarm(GContext *ctx, GPoint pos, int size, time_t alarm) {
   static const struct { uint8_t radius, line, bell_w, bell_h, foot, text_y; } SIZES[] = {
     { 17, 1, 7, 3, 5, 9 }, { 20, 2, 8, 4, 6, 9 }, { 25, 2, 10, 5, 7, 12 },
-    { 13, 1, 5, 3, 4, 6 } };   // extra small, added last
+    { 13, 1, 5, 3, 4, 9 } };   // extra small, added last
   const int radius = SIZES[size].radius, line = SIZES[size].line;
 
   // first slightly larger in the clock color, which keeps the clock visible on
@@ -1669,10 +1669,19 @@ static void draw_alarm(GContext *ctx, GPoint pos, int size, time_t alarm) {
   const int hour = clock_is_24h_style() ? t->tm_hour : (t->tm_hour + 11) % 12 + 1;
   char buf[24];
   snprintf(buf, sizeof(buf), "%d:%02d", hour, t->tm_min);
-  GFont font = fonts_get_system_font(size == 3 ? FONT_KEY_GOTHIC_09 : size == 0 ? FONT_KEY_GOTHIC_14 : size == 1 ? FONT_KEY_GOTHIC_14_BOLD : FONT_KEY_GOTHIC_18_BOLD);
+  GFont font = fonts_get_system_font(size == 2 ? FONT_KEY_GOTHIC_18_BOLD : size == 1 ? FONT_KEY_GOTHIC_14_BOLD : FONT_KEY_GOTHIC_14);
+  const NumberPt pt = size == 2 ? PT_18 : PT_14;
+  // the time may be wider than the smallest clock
+  const int number_size = fit_number_font(pt, "20:00", size == 3 ? 28 : 2 * radius - 2 * line - 4);
+  if( size == 3 ) {
+    // which then opens up behind it, or the digits would run into the outline
+    const int w = text_width(buf, number_size >= 0 ? get_number_font(extra.othernumbertype, number_size) : font) + 2;
+    if( w > 2 * (radius - line) - 2 ) {
+      graphics_fill_rect(ctx, GRect(pos.x - w / 2, pos.y - 6, w, 12), 0, GCornerNone);
+    }
+  }
   graphics_context_set_text_color(ctx, extra.alarmtextcolor);
-  draw_number(ctx, buf, font, size == 3 ? PT_9 : size == 2 ? PT_18 : PT_14,
-              GRect(pos.x - (size == 3 ? 30 : 29), pos.y - SIZES[size].text_y, 60, 30), "20:00", 2 * radius - 2 * line - 4);
+  draw_number_sized(ctx, buf, font, pt, GRect(pos.x - 29, pos.y - SIZES[size].text_y, 60, 30), GTextAlignmentCenter, number_size);
 }
 
 // The medium sign has lines of 2 pixels. The watch only draws odd widths, so

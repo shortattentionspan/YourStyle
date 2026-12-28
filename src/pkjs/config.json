@@ -161,7 +161,7 @@
         "sunlight": false,
         "messageKey": "hourdialcolor",
         "defaultValue": "0x000000",
-        "label": "Color of the Hour Hand",
+        "label": "Hour Hand Color",
         "group": "colors"
       },
       {
@@ -169,7 +169,7 @@
         "sunlight": false,
         "messageKey": "minsdialcolor",
         "defaultValue": "0x000000",
-        "label": "Color of the Minutes Hand",
+        "label": "Minute Hand Color",
         "group": "colors"
       },
       {
@@ -177,7 +177,7 @@
         "sunlight": false,
         "messageKey": "secsdialcolor",
         "defaultValue": "0x000000",
-        "label": "Color of the Seconds Hand",
+        "label": "Seconds Hand Color",
         "group": "colors"
       },
       {
@@ -190,7 +190,7 @@
         "sunlight": false,
         "messageKey": "hourfillcolor",
         "defaultValue": "0x000000",
-        "label": "Color of the Hour Hand Filling",
+        "label": "Hour Hand Filling Color",
         "group": "colors"
       },
       {
@@ -198,7 +198,7 @@
         "sunlight": false,
         "messageKey": "minsfillcolor",
         "defaultValue": "0x000000",
-        "label": "Color of the Minutes Hand Filling",
+        "label": "Minute Hand Filling Color",
         "group": "colors"
       },
       {
@@ -206,7 +206,7 @@
         "sunlight": false,
         "messageKey": "secsfillcolor",
         "defaultValue": "0x000000",
-        "label": "Color of the Seconds Hand Filling",
+        "label": "Seconds Hand Filling Color",
         "group": "colors"
       },
       {
@@ -219,7 +219,7 @@
         "sunlight": false,
         "messageKey": "hourmarkcolor",
         "defaultValue": "0x000000",
-        "label": "Color of the Hour Marks",
+        "label": "Hour Mark Color",
         "group": "colors"
       },
       {
@@ -227,7 +227,7 @@
         "sunlight": false,
         "messageKey": "minsmarkcolor",
         "defaultValue": "0x000000",
-        "label": "Color of the Minute Marks",
+        "label": "Minute Mark Color",
         "group": "colors"
       }
     ]
@@ -1151,7 +1151,7 @@
         "sunlight": false,
         "messageKey": "datebordercolor",
         "defaultValue": "0xFFFFFF",
-        "label": "Rim Color",
+        "label": "Border Color",
         "group": "date"
       },
       {
@@ -1271,7 +1271,7 @@
         "sunlight": false,
         "messageKey": "btcolor",
         "defaultValue": "0x000000",
-        "label": "Sign Color",
+        "label": "Symbol Color",
         "group": "bluetooth"
       },
       {
@@ -1287,7 +1287,7 @@
         "sunlight": false,
         "messageKey": "btbordercolor",
         "defaultValue": "0x000000",
-        "label": "Rim Color",
+        "label": "Border Color",
         "group": "bluetooth"
       },
       {
@@ -1300,7 +1300,7 @@
         "sunlight": false,
         "messageKey": "btoffcolor",
         "defaultValue": "0xFFFFFF",
-        "label": "Sign Color",
+        "label": "Symbol Color",
         "group": "bluetooth"
       },
       {
@@ -1316,7 +1316,7 @@
         "sunlight": false,
         "messageKey": "btoffbordercolor",
         "defaultValue": "0xFFFFFF",
-        "label": "Rim Color",
+        "label": "Border Color",
         "group": "bluetooth"
       }
     ]
@@ -1405,7 +1405,7 @@
         "sunlight": false,
         "messageKey": "notiftextcolor",
         "defaultValue": "0x000000",
-        "label": "Number Color",
+        "label": "Text Color",
         "group": "notif"
       },
       {
@@ -1413,7 +1413,7 @@
         "sunlight": false,
         "messageKey": "notifbackcolor",
         "defaultValue": "0xFFFFFF",
-        "label": "Bell Color",
+        "label": "Background Color",
         "group": "notif"
       },
       {
@@ -1421,7 +1421,7 @@
         "sunlight": false,
         "messageKey": "notifbordercolor",
         "defaultValue": "0x000000",
-        "label": "Bell Outline Color",
+        "label": "Border Color",
         "group": "notif"
       }
     ]
@@ -1505,7 +1505,7 @@
         "sunlight": false,
         "messageKey": "alarmtextcolor",
         "defaultValue": "0x000000",
-        "label": "Time Color",
+        "label": "Text Color",
         "group": "alarm"
       },
       {
@@ -1513,7 +1513,7 @@
         "sunlight": false,
         "messageKey": "alarmbackcolor",
         "defaultValue": "0xFFFFFF",
-        "label": "Clock Color",
+        "label": "Background Color",
         "group": "alarm"
       },
       {
@@ -1521,7 +1521,7 @@
         "sunlight": false,
         "messageKey": "alarmbordercolor",
         "defaultValue": "0x000000",
-        "label": "Clock Outline Color",
+        "label": "Border Color",
         "group": "alarm"
       }
     ]
@@ -1634,7 +1634,7 @@
       },
       {
         "type": "text",
-        "defaultValue": "<p style='color:lightblue'>BATTERY GOOD COLORS</p>",
+        "defaultValue": "<p style='color:lightblue'>NORMAL BATTERY COLORS</p>",
         "group": "battery"
       },
       {
@@ -1658,12 +1658,12 @@
         "sunlight": false,
         "messageKey": "battbordercolor",
         "defaultValue": "0xFFFFFF",
-        "label": "Rim Color",
+        "label": "Border Color",
         "group": "battery"
       },
       {
         "type": "text",
-        "defaultValue": "<p style='color:lightblue'>LOW BATT COLORS</p>",
+        "defaultValue": "<p style='color:lightblue'>LOW BATTERY COLORS</p>",
         "group": "battery"
       },
       {
@@ -1687,7 +1687,7 @@
         "sunlight": false,
         "messageKey": "battwarnbordercolor",
         "defaultValue": "0xFFFFFF",
-        "label": "Rim Color",
+        "label": "Border Color",
         "group": "battery"
       }
     ]

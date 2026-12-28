@@ -1215,6 +1215,10 @@
           {
             "label": "Square",
             "value": "1"
+          },
+          {
+            "label": "Rounded Square",
+            "value": "2"
           }
         ],
         "group": "bluetooth"
@@ -1586,6 +1590,10 @@
           {
             "label": "Square",
             "value": "1"
+          },
+          {
+            "label": "Rounded Square",
+            "value": "2"
           }
         ],
         "group": "battery"
@@ -2053,7 +2061,8 @@
         "defaultValue": "0",
         "options": [
           { "label": "Round", "value": "0" },
-          { "label": "Square", "value": "1" }
+          { "label": "Square", "value": "1" },
+          { "label": "Rounded Square", "value": "2" }
         ],
         "group": "steps"
       },

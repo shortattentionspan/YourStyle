@@ -1493,6 +1493,18 @@ static void draw_number(GContext *ctx, const char *text, GFont font, NumberPt pt
   draw_number_sized(ctx, text, font, pt, box, GTextAlignmentCenter, fit_number_font(pt, widest, max_w));
 }
 
+// Draws the window of a complication that is not round: shape 1 is square and
+// 2 has rounded corners.
+static void draw_square(GContext *ctx, GRect square, int shape) {
+  if( shape == 2 ) {
+    graphics_fill_rect(ctx, square, 5, GCornersAll);
+    graphics_draw_round_rect(ctx, square, 5);
+  } else {
+    graphics_fill_rect(ctx, square, 0, GCornerNone);
+    graphics_draw_rect(ctx, square);
+  }
+}
+
 // Draws an empty battery centered on pos and returns its body. The background
 // color fills it and shows as a thin edge around it, which keeps the battery
 // visible on a dial of the same color.
@@ -1810,15 +1822,9 @@ static void hands_update_proc(Layer *layer, GContext *ctx) {
       graphics_fill_circle( ctx, inner, radius );
       graphics_draw_circle( ctx, inner, radius );
     }
-    // rounded square date display
-    else if( settings.dateshape == 2 ) {
-      graphics_fill_rect(ctx, square, 5, GCornersAll);
-      graphics_draw_round_rect(ctx, square, 5);
-    }
-    // square date display
+    // square date display, optionally rounded
     else {
-      graphics_fill_rect(ctx, GRect(square.origin.x, square.origin.y, square.size.w, square.size.h),0,GCornerNone);
-      graphics_draw_rect(ctx, GRect(square.origin.x, square.origin.y, square.size.w, square.size.h));
+      draw_square(ctx, square, settings.dateshape);
     }
     
     // draw date number  
@@ -1897,10 +1903,9 @@ static void hands_update_proc(Layer *layer, GContext *ctx) {
       graphics_fill_circle( ctx, inner, radius );
       graphics_draw_circle( ctx, inner, radius );
     }
-    // square display
+    // square display, optionally rounded
     else {
-      graphics_fill_rect(ctx, GRect(square.origin.x, square.origin.y, square.size.w, square.size.h),0,GCornerNone);
-      graphics_draw_rect(ctx, GRect(square.origin.x, square.origin.y, square.size.w, square.size.h));
+      draw_square(ctx, square, settings.btshape);
     }
     
     // setup of colors for sign
@@ -2027,10 +2032,9 @@ static void hands_update_proc(Layer *layer, GContext *ctx) {
       graphics_fill_circle( ctx, inner, radius );
       graphics_draw_circle( ctx, inner, radius );
     }
-    // square display
+    // square display, optionally rounded
     else {
-      graphics_fill_rect(ctx, GRect(square.origin.x, square.origin.y, square.size.w, square.size.h),0,GCornerNone);
-      graphics_draw_rect(ctx, GRect(square.origin.x, square.origin.y, square.size.w, square.size.h));
+      draw_square(ctx, square, settings.battshape);
     }
     
     // setup of colors for text
@@ -2355,8 +2359,7 @@ static void draw_steps_text(GContext *ctx, GPoint pos, int32_t steps) {
     graphics_fill_circle(ctx, pos, (uint16_t)radius);
     graphics_draw_circle(ctx, pos, (uint16_t)radius);
   } else {
-    graphics_fill_rect(ctx, square, 0, GCornerNone);
-    graphics_draw_rect(ctx, square);
+    draw_square(ctx, square, settings.stepsshape);
   }
 
   graphics_context_set_text_color(ctx, settings.stepslabelcolor);

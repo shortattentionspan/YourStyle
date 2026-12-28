@@ -186,6 +186,7 @@ typedef struct ExtraSettings {
   GColor alarmbackcolor;
   GColor alarmbordercolor;
   uint8_t numbertype; // font of the hour numbers: 0 Pebble's, else NUMBER_FONTS
+  uint8_t othernumbertype;  // and of all other numbers
 } ExtraSettings;
 
 static ExtraSettings extra;
@@ -527,6 +528,7 @@ static void in_received_handler(DictionaryIterator *iter, void *context) {
   extra.alarmbackcolor     = read_color(iter, MESSAGE_KEY_alarmbackcolor, extra.alarmbackcolor);
   extra.alarmbordercolor   = read_color(iter, MESSAGE_KEY_alarmbordercolor, extra.alarmbordercolor);
   extra.numbertype         = read_int(iter, MESSAGE_KEY_numbertype, extra.numbertype);
+  extra.othernumbertype    = read_int(iter, MESSAGE_KEY_othernumbertype, extra.othernumbertype);
   extra.language           = read_int(iter, MESSAGE_KEY_language, extra.language);
   extra.dateweekday        = read_int(iter, MESSAGE_KEY_dateweekday, extra.dateweekday);
   extra.dateweekdaycolor   = read_color(iter, MESSAGE_KEY_dateweekdaycolor, extra.dateweekdaycolor);
@@ -1370,6 +1372,103 @@ static int dial_deg(int deg) {
   return (settings.reversedial == 1) ? (360 - deg) % 360 : deg;
 }
 
+// Fonts for numbers besides the ones built into the watch, by the numbertype
+// and othernumbertype settings (from 1) and size
+#define NUMBER_SIZES 6   // 14, 18, 21, 24, 28 and 30 pt.
+static const uint32_t NUMBER_FONTS[][NUMBER_SIZES] = {
+  { RESOURCE_ID_FONT_BARLOW_14, RESOURCE_ID_FONT_BARLOW_18, RESOURCE_ID_FONT_BARLOW_21, RESOURCE_ID_FONT_BARLOW_24, RESOURCE_ID_FONT_BARLOW_28, RESOURCE_ID_FONT_BARLOW_30 },
+  { RESOURCE_ID_FONT_BEBAS_14, RESOURCE_ID_FONT_BEBAS_18, RESOURCE_ID_FONT_BEBAS_21, RESOURCE_ID_FONT_BEBAS_24, RESOURCE_ID_FONT_BEBAS_28, RESOURCE_ID_FONT_BEBAS_30 },
+  { RESOURCE_ID_FONT_RAJDHANI_14, RESOURCE_ID_FONT_RAJDHANI_18, RESOURCE_ID_FONT_RAJDHANI_21, RESOURCE_ID_FONT_RAJDHANI_24, RESOURCE_ID_FONT_RAJDHANI_28, RESOURCE_ID_FONT_RAJDHANI_30 },
+  { RESOURCE_ID_FONT_RIGHTEOUS_14, RESOURCE_ID_FONT_RIGHTEOUS_18, RESOURCE_ID_FONT_RIGHTEOUS_21, RESOURCE_ID_FONT_RIGHTEOUS_24, RESOURCE_ID_FONT_RIGHTEOUS_28, RESOURCE_ID_FONT_RIGHTEOUS_30 },
+  { RESOURCE_ID_FONT_AUDIOWIDE_14, RESOURCE_ID_FONT_AUDIOWIDE_18, RESOURCE_ID_FONT_AUDIOWIDE_21, RESOURCE_ID_FONT_AUDIOWIDE_24, RESOURCE_ID_FONT_AUDIOWIDE_28, RESOURCE_ID_FONT_AUDIOWIDE_30 }
+};
+// Distance of the middle of the digits from the top of the text box
+static const uint8_t NUMBER_MIDDLES[][NUMBER_SIZES] = {
+  { 8, 12, 13, 15, 18, 19 },
+  { 9, 11, 13, 15, 18, 19 },
+  { 9, 12, 14, 16, 19, 20 },
+  { 8, 11, 13, 15, 18, 19 },
+  { 9, 11, 13, 15, 18, 19 }
+};
+
+// Fonts loaded so far; only those in use ever are
+static GFont number_fonts[ARRAY_LENGTH(NUMBER_FONTS)][NUMBER_SIZES];
+
+static GFont get_number_font(int type, int size) {
+  GFont *font = &number_fonts[type - 1][size];
+  if( !*font ) *font = fonts_load_custom_font(resource_get_handle(NUMBER_FONTS[type - 1][size]));
+  return *font;
+}
+
+static void unload_number_fonts() {
+  for( unsigned int i = 0; i < ARRAY_LENGTH(NUMBER_FONTS); i++ ) {
+    for( int k = 0; k < NUMBER_SIZES; k++ ) {
+      if( number_fonts[i][k] ) fonts_unload_custom_font(number_fonts[i][k]);
+      number_fonts[i][k] = NULL;
+    }
+  }
+}
+
+static bool is_number_type(int type) {
+  return type >= 1 && type <= (int)ARRAY_LENGTH(NUMBER_FONTS);
+}
+
+static int text_width(const char *text, GFont font) {
+  return graphics_text_layout_get_content_size(text, font, GRect(0, 0, 150, 50), GTextOverflowModeFill, GTextAlignmentLeft).w;
+}
+
+// Draws an hour number centered on pos. font and textsize are for the built-in
+// fonts.
+static void draw_dial_number(GContext *ctx, const char *text, GFont font, GPoint pos, int textsize) {
+  // from the numberfont setting: 9, 14, 14 bold, 18, 18 bold and so on
+  static const uint8_t SIZE_INDEX[] = { 0, 0, 0, 1, 1, 3, 3, 4, 4, 5 };
+  GRect box = GRect(pos.x - textsize, pos.y - textsize / 2 - 2, 2 * textsize, textsize);
+  if( is_number_type(extra.numbertype) ) {
+    const bool known = settings.numberfont >= 0 && settings.numberfont < (int)ARRAY_LENGTH(SIZE_INDEX);
+    const int size = known ? SIZE_INDEX[settings.numberfont] : 0;
+    font = get_number_font(extra.numbertype, size);
+    box = GRect(pos.x - 60, pos.y - NUMBER_MIDDLES[extra.numbertype - 1][size], 120, 50);
+  }
+  graphics_draw_text(ctx, text, font, box, GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+}
+
+// The sizes of the built-in font that the other numbers use
+typedef enum { PT_9, PT_14, PT_18, PT_24, PT_28 } NumberPt;
+
+// Largest size of the font for the other numbers that is not above pt and in
+// which the widest text to expect fits into max_w. -1: use the built-in font.
+static int fit_number_font(NumberPt pt, const char *widest, int max_w) {
+  static const int8_t LARGEST[] = { 0, 0, 1, 3, 4 };
+  if( !is_number_type(extra.othernumbertype) ) return -1;
+  for( int size = LARGEST[pt]; size >= 0; size-- ) {
+    // the last digit's gap to a next one does not count
+    if( text_width(widest, get_number_font(extra.othernumbertype, size)) - 2 <= max_w ) return size;
+  }
+  return -1;
+}
+
+// Draws one of the other numbers in the given size, or if that is -1, with the
+// built-in font in box. The digits are at the same height either way.
+static void draw_number_sized(GContext *ctx, const char *text, GFont font, NumberPt pt, GRect box,
+                              GTextAlignment align, int size) {
+  static const uint8_t MIDDLES[] = { 6, 9, 12, 17, 20 };   // of the built-in font
+  if( size >= 0 ) {
+    font = get_number_font(extra.othernumbertype, size);
+    box.origin.y += MIDDLES[pt] - NUMBER_MIDDLES[extra.othernumbertype - 1][size];
+    box.size.h = 50;
+    if( align == GTextAlignmentCenter ) {   // room for text wider than the box
+      box.origin.x -= 20;
+      box.size.w += 40;
+    }
+  }
+  graphics_draw_text(ctx, text, font, box, GTextOverflowModeFill, align, NULL);
+}
+
+static void draw_number(GContext *ctx, const char *text, GFont font, NumberPt pt, GRect box,
+                        const char *widest, int max_w) {
+  draw_number_sized(ctx, text, font, pt, box, GTextAlignmentCenter, fit_number_font(pt, widest, max_w));
+}
+
 // Draws an empty battery centered on pos and returns its body. The background
 // color fills it and shows as a thin edge around it, which keeps the battery
 // visible on a dial of the same color.
@@ -1438,8 +1537,9 @@ static void draw_battery_text(GContext *ctx, GPoint pos, int size, int percent,
     snprintf(buf, sizeof(buf), "%u%%", (uint8_t)percent);
   }
   graphics_context_set_text_color(ctx, color);
-  graphics_draw_text(ctx, buf, font, GRect(body.origin.x + SIZES[size].text_x, pos.y - SIZES[size].text_y, body.size.w, 26),
-                     GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+  draw_number(ctx, buf, font, size == 0 ? PT_9 : size == 1 ? PT_14 : PT_18,
+              GRect(body.origin.x + SIZES[size].text_x, pos.y - SIZES[size].text_y, body.size.w, 26),
+              "100%", body.size.w - 2 * SIZES[size].line - 4);
 }
 
 // Draws a small number, at most two digits, centered on pos and optionally
@@ -1484,8 +1584,9 @@ static void draw_notifications(GContext *ctx, GPoint pos, int size, int count, b
   snprintf(buf, sizeof(buf), "%d", count > 99 ? 99 : count);
   GFont font = fonts_get_system_font(size == 0 ? FONT_KEY_GOTHIC_14_BOLD : size == 1 ? FONT_KEY_GOTHIC_18_BOLD : FONT_KEY_GOTHIC_24_BOLD);
   graphics_context_set_text_color(ctx, extra.notiftextcolor);
-  graphics_draw_text(ctx, buf, font, GRect(pos.x - 19, pos.y - SIZES[size].text_y - 1, 40, 30),
-                     GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+  draw_number(ctx, buf, font, size == 0 ? PT_14 : size == 1 ? PT_18 : PT_24,
+              GRect(pos.x - 19, pos.y - SIZES[size].text_y - 1, 40, 30),
+              count > 9 ? "88" : "8", bell ? 22 * scale / 32 - 2 * line : 40);
 }
 
 static GPoint on_circle(GPoint center, int degree, int radius) {
@@ -1545,8 +1646,8 @@ static void draw_alarm(GContext *ctx, GPoint pos, int size, time_t alarm) {
   snprintf(buf, sizeof(buf), "%d:%02d", hour, t->tm_min);
   GFont font = fonts_get_system_font(size == 0 ? FONT_KEY_GOTHIC_14 : size == 1 ? FONT_KEY_GOTHIC_14_BOLD : FONT_KEY_GOTHIC_18_BOLD);
   graphics_context_set_text_color(ctx, extra.alarmtextcolor);
-  graphics_draw_text(ctx, buf, font, GRect(pos.x - 29, pos.y - SIZES[size].text_y, 60, 30),
-                     GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+  draw_number(ctx, buf, font, size == 2 ? PT_18 : PT_14, GRect(pos.x - 29, pos.y - SIZES[size].text_y, 60, 30),
+              "20:00", 2 * radius - 2 * line - 4);
 }
 
 static void hands_update_proc(Layer *layer, GContext *ctx) {
@@ -1675,7 +1776,8 @@ static void hands_update_proc(Layer *layer, GContext *ctx) {
     }
     
     // draw date number  
-    graphics_draw_text(ctx, buf, font, text, GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+    draw_number(ctx, buf, font, settings.datesize == 0 ? PT_18 : settings.datesize == 2 ? PT_28 : PT_24, text,
+                "28", square.size.w - 5);
 
     if( extra.dateweekday == 1 ) {
       static const char *const DAYS_EN[] = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
@@ -1903,7 +2005,8 @@ static void hands_update_proc(Layer *layer, GContext *ctx) {
     else {
       snprintf(buf, sizeof(buf), "%d%%", battpercent);
     } 
-    graphics_draw_text(ctx, buf, font, text, GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+    draw_number(ctx, buf, font, settings.battsize == 0 ? PT_9 : settings.battsize == 2 ? PT_18 : PT_14, text,
+                "100%", square.size.w - 4);
     
   }
  
@@ -2215,7 +2318,8 @@ static void draw_steps_text(GContext *ctx, GPoint pos, int32_t steps) {
   graphics_context_set_text_color(ctx, settings.stepslabelcolor);
   graphics_draw_text(ctx, extra.language == LANGUAGE_GERMAN ? "SCHRITTE" : "STEPS", label_font, label_rect, GTextOverflowModeFill, GTextAlignmentCenter, NULL);
   graphics_context_set_text_color(ctx, settings.stepsvaluecolor);
-  graphics_draw_text(ctx, buf, value_font, value_rect, GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+  draw_number(ctx, buf, value_font, settings.stepssize == 0 ? PT_18 : settings.stepssize == 2 ? PT_28 : PT_24,
+              value_rect, steps > 9999 ? "88888" : "8888", square.size.w - 9);
 
   // progress towards the daily goal, full once it is reached
   if( extra.stepsbar == 1 && extra.stepsgoal > 0 ) {
@@ -2367,13 +2471,17 @@ static void draw_weather_upright(GContext *ctx, GPoint pos, GRect bounds) {
   GFont lo_font = fonts_get_system_font(large ? FONT_KEY_GOTHIC_28 : FONT_KEY_GOTHIC_18);
 
   char hi[12], lo[12];
-  int text_w = 0;
+  const NumberPt pt = large ? PT_28 : PT_18;
+  int text_w = 0, size = -1;
   if( extra.weathertemps == 1 ) {
     snprintf(hi, sizeof(hi), "%d°", weather.hi);
     snprintf(lo, sizeof(lo), "%d°", weather.lo);
-    const GRect box = GRect(0, 0, 100, 40);
-    int hi_w = graphics_text_layout_get_content_size(hi, hi_font, box, GTextOverflowModeFill, GTextAlignmentLeft).w;
-    int lo_w = graphics_text_layout_get_content_size(lo, lo_font, box, GTextOverflowModeFill, GTextAlignmentLeft).w;
+    // both in the same size
+    const int max_w = large ? 52 : 38;
+    const int hi_size = fit_number_font(pt, hi, max_w), lo_size = fit_number_font(pt, lo, max_w);
+    size = hi_size < lo_size ? hi_size : lo_size;
+    if( size >= 0 ) hi_font = lo_font = get_number_font(extra.othernumbertype, size);
+    const int hi_w = text_width(hi, hi_font), lo_w = text_width(lo, lo_font);
     text_w = hi_w > lo_w ? hi_w : lo_w;
   }
 
@@ -2392,9 +2500,9 @@ static void draw_weather_upright(GContext *ctx, GPoint pos, GRect bounds) {
     int y = pos.y - (2 * digit_h + line_gap) / 2 - digit_y;
     const int text_h = digit_y + digit_h + 10;
     graphics_context_set_text_color(ctx, extra.weatherhicolor);
-    graphics_draw_text(ctx, hi, hi_font, GRect(x, y, text_w + 4, text_h), GTextOverflowModeFill, GTextAlignmentLeft, NULL);
+    draw_number_sized(ctx, hi, hi_font, pt, GRect(x, y, text_w + 4, text_h), GTextAlignmentLeft, size);
     graphics_context_set_text_color(ctx, extra.weatherlocolor);
-    graphics_draw_text(ctx, lo, lo_font, GRect(x, y + digit_h + line_gap, text_w + 4, text_h), GTextOverflowModeFill, GTextAlignmentLeft, NULL);
+    draw_number_sized(ctx, lo, lo_font, pt, GRect(x, y + digit_h + line_gap, text_w + 4, text_h), GTextAlignmentLeft, size);
   }
 }
 
@@ -2519,81 +2627,13 @@ static void draw_weather(GContext *ctx, GPoint pos, GRect bounds) {
   }
 }
 
-// Fonts for the hour numbers besides the ones built into the watch, by the
-// numbertype setting (from 1) and size
-#define NUMBER_SIZES 5   // 14, 18, 24, 28 and 30 pt.
-static const uint32_t NUMBER_FONTS[][NUMBER_SIZES] = {
-  { RESOURCE_ID_FONT_BARLOW_14, RESOURCE_ID_FONT_BARLOW_18, RESOURCE_ID_FONT_BARLOW_24, RESOURCE_ID_FONT_BARLOW_28, RESOURCE_ID_FONT_BARLOW_30 },
-  { RESOURCE_ID_FONT_BEBAS_14, RESOURCE_ID_FONT_BEBAS_18, RESOURCE_ID_FONT_BEBAS_24, RESOURCE_ID_FONT_BEBAS_28, RESOURCE_ID_FONT_BEBAS_30 },
-  { RESOURCE_ID_FONT_RAJDHANI_14, RESOURCE_ID_FONT_RAJDHANI_18, RESOURCE_ID_FONT_RAJDHANI_24, RESOURCE_ID_FONT_RAJDHANI_28, RESOURCE_ID_FONT_RAJDHANI_30 },
-  { RESOURCE_ID_FONT_RIGHTEOUS_14, RESOURCE_ID_FONT_RIGHTEOUS_18, RESOURCE_ID_FONT_RIGHTEOUS_24, RESOURCE_ID_FONT_RIGHTEOUS_28, RESOURCE_ID_FONT_RIGHTEOUS_30 },
-  { RESOURCE_ID_FONT_AUDIOWIDE_14, RESOURCE_ID_FONT_AUDIOWIDE_18, RESOURCE_ID_FONT_AUDIOWIDE_24, RESOURCE_ID_FONT_AUDIOWIDE_28, RESOURCE_ID_FONT_AUDIOWIDE_30 }
-};
-// Distance of the middle of the digits from the top of the text box
-static const uint8_t NUMBER_MIDDLES[][NUMBER_SIZES] = {
-  { 8, 12, 15, 18, 19 },
-  { 9, 11, 15, 18, 19 },
-  { 9, 12, 16, 19, 20 },
-  { 8, 11, 15, 18, 19 },
-  { 9, 11, 15, 18, 19 }
-};
-
-static GFont number_font;        // NULL when a built-in font is used
-static uint32_t number_font_id;  // resource number_font was loaded from
-static int number_middle;
-
-// Loads the font the settings ask for, unless it already is
-static void update_number_font() {
-  // from the numberfont setting: 9, 14, 14 bold, 18, 18 bold and so on
-  static const uint8_t SIZE_INDEX[] = { 0, 0, 0, 1, 1, 2, 2, 3, 3, 4 };
-  uint32_t id = 0;
-  if( extra.numbertype >= 1 && extra.numbertype <= ARRAY_LENGTH(NUMBER_FONTS) ) {
-    const bool known = settings.numberfont >= 0 && settings.numberfont < (int)ARRAY_LENGTH(SIZE_INDEX);
-    const int size = known ? SIZE_INDEX[settings.numberfont] : 0;
-    id = NUMBER_FONTS[extra.numbertype - 1][size];
-    number_middle = NUMBER_MIDDLES[extra.numbertype - 1][size];
-  }
-  if( id == number_font_id ) return;
-  if( number_font ) fonts_unload_custom_font(number_font);
-  number_font = id ? fonts_load_custom_font(resource_get_handle(id)) : NULL;
-  number_font_id = id;
-}
-
-// Draws an hour number centered on pos, in number_font if there is one
-static void draw_dial_number(GContext *ctx, const char *text, GFont font, GPoint pos, int textsize) {
-  GRect box = GRect(pos.x - textsize, pos.y - textsize / 2 - 2, 2 * textsize, textsize);
-  if( number_font ) {
-    font = number_font;
-    box = GRect(pos.x - 60, pos.y - number_middle, 120, 50);
-  }
-  graphics_draw_text(ctx, text, font, box, GTextOverflowModeFill, GTextAlignmentCenter, NULL);
-}
-
-static void dot_update_proc(Layer *layer, GContext *ctx) {
-  
-  GRect bounds  = layer_get_bounds(s_dot_layer);
-  GPoint center = GPoint( bounds.size.w/2 + settings.screenoffsetx, bounds.size.h/2 + settings.screenoffsety);
+// Draws the marks and hour numbers. Not inlined: it needs a lot of stack, which
+// has to be free again when the other parts are drawn.
+static __attribute__((noinline)) void draw_marks(GContext *ctx, GPoint center, GRect bounds) {
   GFont font = NULL;
-  
-  int inner_pos, outer_pos;
   int textsize;
   int angle = 0;
   GPoint inner, outer;
-  
-  // fullscreen
-  if( settings.fullscreen == 0 ) {
-    window_set_background_color(s_window, GColorBlack);
-    graphics_context_set_fill_color(ctx, settings.backcolor);
-    graphics_fill_circle(ctx, center, (bounds.size.w/2));
-  } 
-  else {
-    window_set_background_color(s_window, settings.backcolor);
-  }
-
-  // steps drawn underneath the hour/minute marks, if configured that way
-  if( settings.stepsontop == 2 ) {
-    draw_steps(ctx, center, bounds);
-  }
 
   // minute marks
   if( settings.showminsmark == 1 ) {
@@ -2775,7 +2815,6 @@ static void dot_update_proc(Layer *layer, GContext *ctx) {
   
   if( settings.shownumbers == 1 ) {
     graphics_context_set_text_color(ctx, settings.numbercolor);
-    update_number_font();
     switch( settings.numberfont ) 
     {
       case 0:  { 
@@ -3082,7 +3121,33 @@ static void dot_update_proc(Layer *layer, GContext *ctx) {
       default: break;
     }  
   }
+}
+
+static void dot_update_proc(Layer *layer, GContext *ctx) {
   
+  GRect bounds  = layer_get_bounds(s_dot_layer);
+  GPoint center = GPoint( bounds.size.w/2 + settings.screenoffsetx, bounds.size.h/2 + settings.screenoffsety);
+  int inner_pos;
+  int angle = 0;
+  GPoint inner;
+  
+  // fullscreen
+  if( settings.fullscreen == 0 ) {
+    window_set_background_color(s_window, GColorBlack);
+    graphics_context_set_fill_color(ctx, settings.backcolor);
+    graphics_fill_circle(ctx, center, (bounds.size.w/2));
+  } 
+  else {
+    window_set_background_color(s_window, settings.backcolor);
+  }
+
+  // steps drawn underneath the hour/minute marks, if configured that way
+  if( settings.stepsontop == 2 ) {
+    draw_steps(ctx, center, bounds);
+  }
+
+  draw_marks(ctx, center, bounds);
+
   // moon phase
   if( settings.showmoonphase == 1 ) {
     angle = DEG_TO_TRIGANGLE(settings.moonposdegree);
@@ -3246,7 +3311,7 @@ static void deinit() {
   gpath_destroy(medium_sign);
   gpath_destroy(huge_sign);
   gbitmap_destroy(weather_icons);
-  if( number_font ) fonts_unload_custom_font(number_font);
+  unload_number_fonts();
 
   window_destroy(s_window);
 }

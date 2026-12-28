@@ -184,7 +184,8 @@
             "alarmtextcolor",
             "alarmbackcolor",
             "alarmbordercolor",
-            "numbertype"
+            "numbertype",
+            "othernumbertype"
         ],
         "projectType": "native",
         "resources": {
@@ -197,160 +198,192 @@
                     "type": "bitmap"
                 },
                 {
-                    "characterRegex": "[0-9IVX]",
+                    "characterRegex": "[0-9IVXCHG:°%-]",
                     "file": "fonts/Barlow-Medium.ttf",
                     "name": "FONT_BARLOW_14",
                     "trackingAdjust": 1,
                     "type": "font"
                 },
                 {
-                    "characterRegex": "[0-9IVX]",
+                    "characterRegex": "[0-9IVXCHG:°%-]",
                     "file": "fonts/Barlow-Medium.ttf",
                     "name": "FONT_BARLOW_18",
                     "trackingAdjust": 1,
                     "type": "font"
                 },
                 {
-                    "characterRegex": "[0-9IVX]",
+                    "characterRegex": "[0-9IVXCHG:°%-]",
+                    "file": "fonts/Barlow-Medium.ttf",
+                    "name": "FONT_BARLOW_21",
+                    "trackingAdjust": 1,
+                    "type": "font"
+                },
+                {
+                    "characterRegex": "[0-9IVXCHG:°%-]",
                     "file": "fonts/Barlow-Medium.ttf",
                     "name": "FONT_BARLOW_24",
                     "trackingAdjust": 1,
                     "type": "font"
                 },
                 {
-                    "characterRegex": "[0-9IVX]",
+                    "characterRegex": "[0-9IVXCHG:°%-]",
                     "file": "fonts/Barlow-Medium.ttf",
                     "name": "FONT_BARLOW_28",
                     "type": "font"
                 },
                 {
-                    "characterRegex": "[0-9IVX]",
+                    "characterRegex": "[0-9IVXCHG:°%-]",
                     "file": "fonts/Barlow-Medium.ttf",
                     "name": "FONT_BARLOW_30",
                     "type": "font"
                 },
                 {
-                    "characterRegex": "[0-9IVX]",
+                    "characterRegex": "[0-9IVXCHG:°%-]",
                     "file": "fonts/BebasNeue-Regular.ttf",
                     "name": "FONT_BEBAS_14",
                     "type": "font"
                 },
                 {
-                    "characterRegex": "[0-9IVX]",
+                    "characterRegex": "[0-9IVXCHG:°%-]",
                     "file": "fonts/BebasNeue-Regular.ttf",
                     "name": "FONT_BEBAS_18",
                     "type": "font"
                 },
                 {
-                    "characterRegex": "[0-9IVX]",
+                    "characterRegex": "[0-9IVXCHG:°%-]",
+                    "file": "fonts/BebasNeue-Regular.ttf",
+                    "name": "FONT_BEBAS_21",
+                    "type": "font"
+                },
+                {
+                    "characterRegex": "[0-9IVXCHG:°%-]",
                     "file": "fonts/BebasNeue-Regular.ttf",
                     "name": "FONT_BEBAS_24",
                     "type": "font"
                 },
                 {
-                    "characterRegex": "[0-9IVX]",
+                    "characterRegex": "[0-9IVXCHG:°%-]",
                     "file": "fonts/BebasNeue-Regular.ttf",
                     "name": "FONT_BEBAS_28",
                     "type": "font"
                 },
                 {
-                    "characterRegex": "[0-9IVX]",
+                    "characterRegex": "[0-9IVXCHG:°%-]",
                     "file": "fonts/BebasNeue-Regular.ttf",
                     "name": "FONT_BEBAS_30",
                     "type": "font"
                 },
                 {
-                    "characterRegex": "[0-9IVX]",
+                    "characterRegex": "[0-9IVXCHG:°%-]",
                     "file": "fonts/Rajdhani-SemiBold.ttf",
                     "name": "FONT_RAJDHANI_14",
                     "trackingAdjust": 1,
                     "type": "font"
                 },
                 {
-                    "characterRegex": "[0-9IVX]",
+                    "characterRegex": "[0-9IVXCHG:°%-]",
                     "file": "fonts/Rajdhani-SemiBold.ttf",
                     "name": "FONT_RAJDHANI_18",
                     "trackingAdjust": 1,
                     "type": "font"
                 },
                 {
-                    "characterRegex": "[0-9IVX]",
+                    "characterRegex": "[0-9IVXCHG:°%-]",
+                    "file": "fonts/Rajdhani-SemiBold.ttf",
+                    "name": "FONT_RAJDHANI_21",
+                    "trackingAdjust": 1,
+                    "type": "font"
+                },
+                {
+                    "characterRegex": "[0-9IVXCHG:°%-]",
                     "file": "fonts/Rajdhani-SemiBold.ttf",
                     "name": "FONT_RAJDHANI_24",
                     "type": "font"
                 },
                 {
-                    "characterRegex": "[0-9IVX]",
+                    "characterRegex": "[0-9IVXCHG:°%-]",
                     "file": "fonts/Rajdhani-SemiBold.ttf",
                     "name": "FONT_RAJDHANI_28",
                     "type": "font"
                 },
                 {
-                    "characterRegex": "[0-9IVX]",
+                    "characterRegex": "[0-9IVXCHG:°%-]",
                     "file": "fonts/Rajdhani-SemiBold.ttf",
                     "name": "FONT_RAJDHANI_30",
                     "type": "font"
                 },
                 {
-                    "characterRegex": "[0-9IVX]",
+                    "characterRegex": "[0-9IVXCHG:°%-]",
                     "file": "fonts/Righteous-Regular.ttf",
                     "name": "FONT_RIGHTEOUS_14",
                     "trackingAdjust": 1,
                     "type": "font"
                 },
                 {
-                    "characterRegex": "[0-9IVX]",
+                    "characterRegex": "[0-9IVXCHG:°%-]",
                     "file": "fonts/Righteous-Regular.ttf",
                     "name": "FONT_RIGHTEOUS_18",
                     "trackingAdjust": 1,
                     "type": "font"
                 },
                 {
-                    "characterRegex": "[0-9IVX]",
+                    "characterRegex": "[0-9IVXCHG:°%-]",
+                    "file": "fonts/Righteous-Regular.ttf",
+                    "name": "FONT_RIGHTEOUS_21",
+                    "type": "font"
+                },
+                {
+                    "characterRegex": "[0-9IVXCHG:°%-]",
                     "file": "fonts/Righteous-Regular.ttf",
                     "name": "FONT_RIGHTEOUS_24",
                     "type": "font"
                 },
                 {
-                    "characterRegex": "[0-9IVX]",
+                    "characterRegex": "[0-9IVXCHG:°%-]",
                     "file": "fonts/Righteous-Regular.ttf",
                     "name": "FONT_RIGHTEOUS_28",
                     "type": "font"
                 },
                 {
-                    "characterRegex": "[0-9IVX]",
+                    "characterRegex": "[0-9IVXCHG:°%-]",
                     "file": "fonts/Righteous-Regular.ttf",
                     "name": "FONT_RIGHTEOUS_30",
                     "type": "font"
                 },
                 {
-                    "characterRegex": "[0-9IVX]",
+                    "characterRegex": "[0-9IVXCHG:°%-]",
                     "file": "fonts/Audiowide-Regular.ttf",
                     "name": "FONT_AUDIOWIDE_14",
                     "trackingAdjust": 1,
                     "type": "font"
                 },
                 {
-                    "characterRegex": "[0-9IVX]",
+                    "characterRegex": "[0-9IVXCHG:°%-]",
                     "file": "fonts/Audiowide-Regular.ttf",
                     "name": "FONT_AUDIOWIDE_18",
                     "trackingAdjust": 1,
                     "type": "font"
                 },
                 {
-                    "characterRegex": "[0-9IVX]",
+                    "characterRegex": "[0-9IVXCHG:°%-]",
+                    "file": "fonts/Audiowide-Regular.ttf",
+                    "name": "FONT_AUDIOWIDE_21",
+                    "type": "font"
+                },
+                {
+                    "characterRegex": "[0-9IVXCHG:°%-]",
                     "file": "fonts/Audiowide-Regular.ttf",
                     "name": "FONT_AUDIOWIDE_24",
                     "type": "font"
                 },
                 {
-                    "characterRegex": "[0-9IVX]",
+                    "characterRegex": "[0-9IVXCHG:°%-]",
                     "file": "fonts/Audiowide-Regular.ttf",
                     "name": "FONT_AUDIOWIDE_28",
                     "type": "font"
                 },
                 {
-                    "characterRegex": "[0-9IVX]",
+                    "characterRegex": "[0-9IVXCHG:°%-]",
                     "file": "fonts/Audiowide-Regular.ttf",
                     "name": "FONT_AUDIOWIDE_30",
                     "type": "font"

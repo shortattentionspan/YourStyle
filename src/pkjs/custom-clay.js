@@ -229,7 +229,8 @@ module.exports = function (minified) {
     ['alarmtextcolor', 'c', 6, 0],
     ['alarmbackcolor', 'c', 6, 0],
     ['alarmbordercolor', 'c', 6, 0],
-    ['numbertype', 'r', 4, 0]
+    ['numbertype', 'r', 4, 0],
+    ['othernumbertype', 'r', 4, 0]
   ];
 
   // Crockford base32: no I, L, O or U, so nothing looks like anything else.
@@ -467,6 +468,7 @@ module.exports = function (minified) {
     'markpos',
     'hourmarkstyle',
     'minutemarkstyle',
+    'numberfonts',
     'numbers',
     'thickness',
     'center',

@@ -25,6 +25,9 @@ something entirely your own.
 - **Hand fillings**: start and end position
 - **Hour marks**: all, even or odd hours, gaps at certain hours, all except
   12 o'clock, optionally extended to the case rim on rectangular watches
+- **Mark positions**: up to 160 % of the rim, so that marks can run to the edges
+  and corners of a rectangular screen
+- **Number fonts**: one font for the hour numbers and one for all other numbers
 - **Minute marks**: every 5th or 15th minute, with gaps around the hour marks
 
 ## Complications
@@ -79,5 +82,5 @@ MIT License, see [LICENSE](LICENSE). The weather symbols are rendered from
 and Lukas Bischoff with `tools/make_icons.py`, and are under the SIL Open Font
 License 1.1, see [LICENSES/WeatherIcons-OFL.txt](LICENSES/WeatherIcons-OFL.txt).
 
-The optional hour number fonts, Barlow, Bebas Neue, Rajdhani, Righteous and
+The optional number fonts, Barlow, Bebas Neue, Rajdhani, Righteous and
 Audiowide, are under the same license; see their files in [LICENSES](LICENSES).

@@ -465,7 +465,7 @@
       },
       {
         "type": "text",
-        "defaultValue": "0 means center, 100 means outer rim.",
+        "defaultValue": "0 means center, 100 means outer rim. Go above 100 to pass the rim on a rectangular watch: about 115 reaches the top and bottom edges and 155 the corners. With an End Position of 160 every mark runs to the edge of the screen. This needs Fullscreen to be on.",
         "group": "markpos"
       },
       {
@@ -479,7 +479,7 @@
         "defaultValue": 85,
         "label": "Start Position",
         "min": 0,
-        "max": 100,
+        "max": 160,
         "step": 1,
         "group": "markpos"
       },
@@ -489,7 +489,7 @@
         "defaultValue": 100,
         "label": "End Position",
         "min": 0,
-        "max": 100,
+        "max": 160,
         "step": 1,
         "group": "markpos"
       },
@@ -504,7 +504,7 @@
         "defaultValue": 90,
         "label": "Start Position",
         "min": 0,
-        "max": 100,
+        "max": 160,
         "step": 1,
         "group": "markpos"
       },
@@ -514,7 +514,7 @@
         "defaultValue": 100,
         "label": "End Position",
         "min": 0,
-        "max": 100,
+        "max": 160,
         "step": 1,
         "group": "markpos"
       }
@@ -626,21 +626,14 @@
     "items": [
       {
         "type": "heading",
-        "defaultValue": "Hour Number Settings",
-        "id": "heading-numbers"
-      },
-      {
-        "type": "toggle",
-        "messageKey": "shownumbers",
-        "defaultValue": false,
-        "label": "Enable Hour Numbers",
-        "group": "numbers"
+        "defaultValue": "Number Fonts",
+        "id": "heading-numberfonts"
       },
       {
         "type": "radiogroup",
         "messageKey": "numbertype",
-        "label": "Select Font",
-        "description": "Only the Pebble font comes in 9 pt. and bold; the others are shown in 14 pt. and their own weight instead.",
+        "label": "Hour Numbers",
+        "description": "Their size is in the Hour Number Settings. Only the Pebble font comes in 9 pt. and bold; the others are shown in 14 pt. and their own weight instead.",
         "defaultValue": "0",
         "options": [
           {
@@ -668,6 +661,57 @@
             "value": "5"
           }
         ],
+        "group": "numberfonts"
+      },
+      {
+        "type": "radiogroup",
+        "messageKey": "othernumbertype",
+        "label": "Other Numbers",
+        "description": "Date, steps, battery, notifications, alarm and weather. A font too wide for its place is shown smaller, or replaced by the Pebble font where even that does not fit.",
+        "defaultValue": "0",
+        "options": [
+          {
+            "label": "Pebble",
+            "value": "0"
+          },
+          {
+            "label": "Barlow",
+            "value": "1"
+          },
+          {
+            "label": "Bebas Neue",
+            "value": "2"
+          },
+          {
+            "label": "Rajdhani",
+            "value": "3"
+          },
+          {
+            "label": "Righteous",
+            "value": "4"
+          },
+          {
+            "label": "Audiowide",
+            "value": "5"
+          }
+        ],
+        "group": "numberfonts"
+      }
+    ]
+  },
+  {
+    "type": "section",
+    "items": [
+      {
+        "type": "heading",
+        "defaultValue": "Hour Number Settings",
+        "id": "heading-numbers"
+      },
+      {
+        "type": "toggle",
+        "messageKey": "shownumbers",
+        "defaultValue": false,
+        "label": "Enable Hour Numbers",
         "group": "numbers"
       },
       {
@@ -795,7 +839,7 @@
         "defaultValue": 70,
         "label": "Position (0 = center, 100 = rim)",
         "min": 0,
-        "max": 100,
+        "max": 160,
         "step": 1,
         "group": "numbers"
       },
@@ -2230,7 +2274,7 @@
   },
   {
     "type": "text",
-    "defaultValue": "<div style='text-align:center; padding: 10px;'><p>If you like this watchface, consider a small donation:</p><form action='https://www.paypal.com/cgi-bin/webscr' method='post' target='_blank'><input type='hidden' name='cmd' value='_donations'><input type='hidden' name='business' value='mobil@kark.org'><input type='hidden' name='lc' value='US'><input type='hidden' name='item_name' value='Kieselleger Watchface'><input type='hidden' name='no_note' value='0'><input type='hidden' name='currency_code' value='USD'><input type='hidden' name='bn' value='PP-DonationsBF:btn_donateCC_LG.gif:NonHostedGuest'><input type='image' src='https://www.paypalobjects.com/en_US/i/btn/btn_donateCC_LG.gif' border='0' name='submit' alt='PayPal - The safer, easier way to pay online!'><img alt='' border='0' src='https://www.paypalobjects.com/de_DE/i/scr/pixel.gif' width='1' height='1'></form></div>"
+    "defaultValue": "<div style='text-align:center; padding: 10px;'><p>If you like this watchface, consider a small donation:</p><form action='https://www.paypal.com/cgi-bin/webscr' method='post' target='_blank'><input type='hidden' name='cmd' value='_donations'><input type='hidden' name='business' value='mobil@kark.org'><input type='hidden' name='lc' value='US'><input type='hidden' name='item_name' value='Kieselleger Watchface'><input type='hidden' name='no_note' value='0'><input type='hidden' name='currency_code' value='USD'><input type='hidden' name='bn' value='PP-DonationsBF:btn_donateCC_LG.gif:NonHostedGuest'><button type='submit' name='submit' style='background-color: #ffc439; color: #111111; border: 0; border-radius: 20px; padding: 10px 24px; font-size: 1em; font-weight: bold;'>Donate with PayPal</button></form></div>"
   },
   {
     "type": "submit",

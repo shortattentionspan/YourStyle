@@ -1482,6 +1482,10 @@
         "defaultValue": "1",
         "options": [
           {
+            "label": "Extra Small",
+            "value": "3"
+          },
+          {
             "label": "Small",
             "value": "0"
           },

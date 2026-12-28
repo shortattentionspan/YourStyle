@@ -1645,7 +1645,8 @@ static void draw_alarm_bell(GContext *ctx, GPoint center, int degree, int base, 
 // Draws the time of the next alarm inside an alarm clock centered on pos.
 static void draw_alarm(GContext *ctx, GPoint pos, int size, time_t alarm) {
   static const struct { uint8_t radius, line, bell_w, bell_h, foot, text_y; } SIZES[] = {
-    { 17, 1, 7, 3, 5, 9 }, { 20, 2, 8, 4, 6, 9 }, { 25, 2, 10, 5, 7, 12 } };
+    { 17, 1, 7, 3, 5, 9 }, { 20, 2, 8, 4, 6, 9 }, { 25, 2, 10, 5, 7, 12 },
+    { 13, 1, 5, 3, 4, 6 } };   // extra small, added last
   const int radius = SIZES[size].radius, line = SIZES[size].line;
 
   // first slightly larger in the clock color, which keeps the clock visible on
@@ -1668,10 +1669,22 @@ static void draw_alarm(GContext *ctx, GPoint pos, int size, time_t alarm) {
   const int hour = clock_is_24h_style() ? t->tm_hour : (t->tm_hour + 11) % 12 + 1;
   char buf[24];
   snprintf(buf, sizeof(buf), "%d:%02d", hour, t->tm_min);
-  GFont font = fonts_get_system_font(size == 0 ? FONT_KEY_GOTHIC_14 : size == 1 ? FONT_KEY_GOTHIC_14_BOLD : FONT_KEY_GOTHIC_18_BOLD);
+  GFont font = fonts_get_system_font(size == 3 ? FONT_KEY_GOTHIC_09 : size == 0 ? FONT_KEY_GOTHIC_14 : size == 1 ? FONT_KEY_GOTHIC_14_BOLD : FONT_KEY_GOTHIC_18_BOLD);
   graphics_context_set_text_color(ctx, extra.alarmtextcolor);
-  draw_number(ctx, buf, font, size == 2 ? PT_18 : PT_14, GRect(pos.x - 29, pos.y - SIZES[size].text_y, 60, 30),
-              "20:00", 2 * radius - 2 * line - 4);
+  draw_number(ctx, buf, font, size == 3 ? PT_9 : size == 2 ? PT_18 : PT_14,
+              GRect(pos.x - (size == 3 ? 30 : 29), pos.y - SIZES[size].text_y, 60, 30), "20:00", 2 * radius - 2 * line - 4);
+}
+
+// The medium sign has lines of 2 pixels. The watch only draws odd widths, so
+// that is two lines of 1 pixel next to each other.
+static void draw_bluetooth_sign(GContext *ctx, GPoint pos) {
+  if( settings.btsize == 1 ) {
+    graphics_context_set_stroke_width(ctx, 1);
+    gpath_move_to(sign, GPoint(pos.x + 1, pos.y));
+    gpath_draw_outline(ctx, sign);
+  }
+  gpath_move_to(sign, pos);
+  gpath_draw_outline(ctx, sign);
 }
 
 static void hands_update_proc(Layer *layer, GContext *ctx) {
@@ -1888,14 +1901,12 @@ static void hands_update_proc(Layer *layer, GContext *ctx) {
     if( connected ) {
       if( settings.btalways == 1 ) {
         graphics_context_set_stroke_color(ctx, settings.btcolor );   
-        gpath_move_to(sign, inner);
-        gpath_draw_outline(ctx, sign);
+        draw_bluetooth_sign(ctx, inner);
       }  
     }
     else {
       graphics_context_set_stroke_color(ctx, settings.btoffcolor );   
-      gpath_move_to(sign, inner);
-      gpath_draw_outline(ctx, sign);
+      draw_bluetooth_sign(ctx, inner);
     }
   }
 
@@ -1916,7 +1927,7 @@ static void hands_update_proc(Layer *layer, GContext *ctx) {
     inner_pos = bounds.size.w*extra.alarmpositionrim/200;
     inner.y = (int16_t)(-cos_lookup(angle) * (int32_t)inner_pos / TRIG_MAX_RATIO) + center.y;
     inner.x = (int16_t)(sin_lookup(angle) * (int32_t)inner_pos / TRIG_MAX_RATIO) + center.x;
-    draw_alarm(ctx, inner, extra.alarmsize <= 2 ? extra.alarmsize : 1, alarm);
+    draw_alarm(ctx, inner, extra.alarmsize <= 3 ? extra.alarmsize : 1, alarm);
   }
 
   // battery display in the shape of a battery

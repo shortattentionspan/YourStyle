@@ -633,31 +633,31 @@
         "type": "radiogroup",
         "messageKey": "numbertype",
         "label": "Hour Numbers",
-        "description": "Their size is in the Hour Number Settings. Only the Pebble font comes in 9 pt. and bold; the others are shown in 14 pt. and their own weight instead.",
+        "description": "Their size is in the Hour Number Settings. Only the Pebble font comes in 9 pt., bold and light, and its 30 and 42 pt. sizes look different from the sample; the others are shown in 14 pt. and their own weight instead.",
         "defaultValue": "0",
         "options": [
           {
-            "label": "Pebble",
+            "label": "Pebble<br><img alt='' style='width: 114.0px; height: 21.0px; margin-top: 6px; image-rendering: pixelated;' src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEwAAAAOAQMAAAC/yWgPAAAABlBMVEUAAAD///+l2Z/dAAAAAXRSTlMAQObYZgAAAJBJREFUeNolyKENwkAYgNGv/13CNSGFAUjaEU4iEJewBLKCAWCDbkBHQDAEhuQMroIBEDVguVSVpO0hePJhNwTlFzRWu+xudLE8grraU377dntemicHPIA4gAeMpbAd58l/MeykSJm8kGFi/QaEFZfJfxAnrFWADhACgEWdhZJaXAowxKSftXnVWIHYD22o4AfPEils/XR7AAAAAABJRU5ErkJggg=='>",
             "value": "0"
           },
           {
-            "label": "Barlow",
+            "label": "Barlow<br><img alt='' style='width: 145.5px; height: 27.0px; margin-top: 6px; image-rendering: pixelated;' src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGEAAAASAQMAAABxfiKPAAAABlBMVEUAAAD///+l2Z/dAAAAAXRSTlMAQObYZgAAAMdJREFUeNolxyFOA0EUgOF/3mv2NWSzXYkYyh6hsoJkkRyDIyBRsOkJOAKGpEdAruAAyMoRiCryHNMwmSL43MfNahpdU3BtdaKM8+grt6yNQdkmHrqtRbUGXTfvn/u37/NPqRcnmSAkqMATAsjMEag9RO6NSNtqOEAk2XyVulbJCCH9DtKfenhEYK4v5zsSgPw/FYcJosEmXtJqOCAYG1gAfCB0AKUDcYTC8tbJwA5h4AsZQs8iQ3z262SuWRtDgONr8ZpZFv4Akh1C5ynbW00AAAAASUVORK5CYII='>",
             "value": "1"
           },
           {
-            "label": "Bebas Neue",
+            "label": "Bebas Neue<br><img alt='' style='width: 111.0px; height: 25.5px; margin-top: 6px; image-rendering: pixelated;' src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEoAAAARAQMAAABAV6gGAAAABlBMVEUAAAD///+l2Z/dAAAAAXRSTlMAQObYZgAAAJJJREFUeNolyyFuwlAYAOCPnxeKayWqeXM7wgQJFQgOsgNsbrJulgMgdpCJlzluUcEBKktCYQL7JZ9Na6z6bfVRIr8s1uvuz1kq3/vS5JESLt5nV4PIkAcrwQz0yc+8qQqjkAxPTqrrJNceQuMwayyE1oUvJDc4aj7D2xLcxHMXrcBp6ZUu1H03DrVJ4j5N5dfOPzozKCLfcL+hAAAAAElFTkSuQmCC'>",
             "value": "2"
           },
           {
-            "label": "Rajdhani",
+            "label": "Rajdhani<br><img alt='' style='width: 127.5px; height: 22.5px; margin-top: 6px; image-rendering: pixelated;' src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFUAAAAPAQMAAACvLhGIAAAABlBMVEUAAAD///+l2Z/dAAAAAXRSTlMAQObYZgAAAJJJREFUeNotzLERgjAUgOE/D0w4KyqlUkbwPIt0cs7gIE4g6XQMRmEUCxs7yuddSCzwG+DDn7mTjFrvjT5ML/Pquz6q0c9wGeeH081VBhgBZZokkAMAEoSWhb5oirAvkrPWBaEMYKISEba8eSYoO2EHIeYKh3Ayy5Na4fZ/6iBAR0lFrGnymE0uovUHAfqciWj1A4/IMOiZXfdZAAAAAElFTkSuQmCC'>",
             "value": "3"
           },
           {
-            "label": "Righteous",
+            "label": "Righteous<br><img alt='' style='width: 147.0px; height: 27.0px; margin-top: 6px; image-rendering: pixelated;' src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGIAAAASAQMAAACaSZmMAAAABlBMVEUAAAD///+l2Z/dAAAAAXRSTlMAQObYZgAAALlJREFUeNotzjFKA1EYAOFvfx4kVTadVknAC1hYpFzRg3iMrfRZaesNcpAIC/bqBYSQyvIJFlusWYtkuoEphhM9pP6pGq9vvi5S9X71Gty5TJsU+izANHsx3HbWinamnjy+feQg6+rdODis8rGMc6gFWbNKGAnLUrdjA/fCasdhXyUGoekYSv9MYl1o17PJWHUHodAxUDm9pPlfz8/Rmv3CmdgJy/LQVp251J9eymDBtgn4/P22Nc3+ARJUPE7lqiO8AAAAAElFTkSuQmCC'>",
             "value": "4"
           },
           {
-            "label": "Audiowide",
+            "label": "Audiowide<br><img alt='' style='width: 175.5px; height: 25.5px; margin-top: 6px; image-rendering: pixelated;' src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHUAAAARAQMAAADZr3GzAAAABlBMVEUAAAD///+l2Z/dAAAAAXRSTlMAQObYZgAAALdJREFUeNotzqFOw1AchfHfvVvSuU4iFlaJRA7DJvZQU6ygeChEHwGJ7JIJZJcgKm76R3Tq5Jx8X3KUbUnRLcK+q16NyjZS9HWIoXpMQwbrtWTlZsjNZXVOn5FcjsaPPlPoJvpeOXZLoLnC9PSSWaKAqNnUkWLcR4pSKbLn2ThDKxPz0M6xOWG3W3Q2lUk2ggnSzfzPFeSfdu6HjMby65DV8R6nNDl3Vpo7P+gU67e7//2n9WsbD/+ZrENJJIfBtAAAAABJRU5ErkJggg=='>",
             "value": "5"
           }
         ],
@@ -671,27 +671,27 @@
         "defaultValue": "0",
         "options": [
           {
-            "label": "Pebble",
+            "label": "Pebble<br><img alt='' style='width: 142.5px; height: 24.0px; margin-top: 6px; image-rendering: pixelated;' src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAF8AAAAQAQMAAABKjDEPAAAABlBMVEUAAAD///+l2Z/dAAAAAXRSTlMAQObYZgAAAJxJREFUeNpNjDEKwkAQAMdFTAJH7sAmBAufELCJIORQH5LWX2zrh6wsrhI7fYD11VHEVKJFCp1uGBj4UcufbFlZjCVvlPoka6fO6ZBkV/p56d1d8cith34IBwGumAJoj+PNNAAkwFnSlwJVqqOA5E7hycN3ILPSA+0FUaTuAZaKi0g3bCsAaTPITLLnXSJNDIsYiAHgY2msmVgo+ALYPSSd40L8sgAAAABJRU5ErkJggg=='>",
             "value": "0"
           },
           {
-            "label": "Barlow",
+            "label": "Barlow<br><img alt='' style='width: 195.0px; height: 30.0px; margin-top: 6px; image-rendering: pixelated;' src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIIAAAAUAQMAAAB78nfgAAAABlBMVEUAAAD///+l2Z/dAAAAAXRSTlMAQObYZgAAANRJREFUeNpdzjFOAmEYhOFnPzdKRZbOgmSJN9CGziwJB+EGthbG/HoBL2DhQUhcShq9gUJCD6GiMLsWS2JwysnMvMOp+vJ/zvUkSg/uS86zNlHvxSw9Z2lU60FmW8V+suSGxiJRq+POXLUdKSAMhNBKyQ9IfbnmhPW5iJEpzEaQ24usHUNxqG9pL4mowa6S0UN4WsLbzia1DSKPeUfxRYG4OELKspKdbYj+H7kCMewqsnVdWw+JQ7cy0x6TUTVTBquCq6Pz8j3mw47XpPvtkVWF9y7zC1aVOlemkG0oAAAAAElFTkSuQmCC'>",
             "value": "1"
           },
           {
-            "label": "Bebas Neue",
+            "label": "Bebas Neue<br><img alt='' style='width: 141.0px; height: 25.5px; margin-top: 6px; image-rendering: pixelated;' src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAF4AAAARAQMAAABuEomUAAAABlBMVEUAAAD///+l2Z/dAAAAAXRSTlMAQObYZgAAAKBJREFUeNo1zSFOw2AYgOGnHyQ0iJagJpqtRxhuYskabrIbVOL4BWKH4DC/RCB2hIkG3VYNVcSCfR/x3u2n39XzVO2Oue/idZvaI/BhOeTre1rvGL/ja2a4yVOgpaXQxC16SKQ4lGg6winKn4xRJ4kKBnMxEm3bIZ3dE/sZLpaauEJhqyR68EJx8v8BoaJZ6kfTm9jIfBoyLBurdVPV9P4AsWEn+spT22MAAAAASUVORK5CYII='>",
             "value": "2"
           },
           {
-            "label": "Rajdhani",
+            "label": "Rajdhani<br><img alt='' style='width: 160.5px; height: 25.5px; margin-top: 6px; image-rendering: pixelated;' src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGsAAAARAQMAAADgyMDoAAAABlBMVEUAAAD///+l2Z/dAAAAAXRSTlMAQObYZgAAAKlJREFUeNpVzSFOxGAYBNDXr38oYgMVBAzZ9ggr8Lu4PQbhBLU4CCfAcZTFlZus4ABNMD+kTRFFwIhJxrzhT4pj8W82sS1z+ZydNYOil3b7tEpJjSDuq1pVa6damvvAN13GrA1kbHBCtHlRyyNEFAPcqbcrIj2OeDHttcTVfAH9h/dMrE8tl+yIm0V6eOV8IzrQSfDbpury2tOtaN4GXwOfh8UYR+NIHuAHCGQqPveLxrkAAAAASUVORK5CYII='>",
             "value": "3"
           },
           {
-            "label": "Righteous",
+            "label": "Righteous<br><img alt='' style='width: 189.0px; height: 27.0px; margin-top: 6px; image-rendering: pixelated;' src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAH4AAAASAQMAAACn2/jqAAAABlBMVEUAAAD///+l2Z/dAAAAAXRSTlMAQObYZgAAAMdJREFUeNpNzj1KA1EUxfHfPAdsxNFeMoMrcAVxUukysoQELNLlCdaSJbgTB1fgCsIErPURLFIEn0U+yO3+59x7zsXQ6YR5HBWpdh6rLTOz0rgOxqOH/cJLUHy1YuMVNivh+WqZ4xq5hM8g4ucklFtFvzjwXTC/6SjijrNQJwiPilRto6fQrLQ79wIWZfuh4e8dJKSz2E+7SZXjgLwR0rEwHWrJzeQol4y4TtNqPVgreqH+HvYuQ6te7k+yTuxPX7+P3oYdv+Afqog6mErjI1MAAAAASUVORK5CYII='>",
             "value": "4"
           },
           {
-            "label": "Audiowide",
+            "label": "Audiowide<br><img alt='' style='width: 234.0px; height: 25.5px; margin-top: 6px; image-rendering: pixelated;' src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJwAAAARAQMAAAASWFcIAAAABlBMVEUAAAD///+l2Z/dAAAAAXRSTlMAQObYZgAAANFJREFUeNpVjjFOw0AURN//XhE3hECVzj4CZQoichEkjmAqGhT93CBHyFEWGq6RiIJ0uKDYYrWfwiGKpxo9zWiGx1RlSZPClBfPsJCIchUU5mL8q4oKtUDL6gxDq++3XvtqGVrgEAB8qySAX7/oRz2Z67szk3ulBuhma/ABZtPmRxLw5Bu3Jt2USSk7fWaGwdswDOCmFIAqkcAU9gA9D1VcfMcOOqaARLQnF5hHLnS69GrdGAYFlVGy8a8c+SwHQ7wf1fd8AMMTUOgxjr4GyAP8A3HERAQ4MsQaAAAAAElFTkSuQmCC'>",
             "value": "5"
           }
         ],
